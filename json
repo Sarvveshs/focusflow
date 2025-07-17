@@ -1,6 +1,6 @@
 {
   "name": "prodflix-saas",
-  "description": "Netflix-inspired productivity SaaS platform with AI task suggestions, focus tracking, and real-time collaboration",
+  "description": "Netflix-inspired productivity SaaS with AI features",
   "version": "1.0.0",
   "type": "module",
   "scripts": {
@@ -116,4 +116,9 @@
   },
   "exclude": ["convex"],
   "include": ["**/src/**/*.tsx", "**/src/**/*.ts", "vite.config.ts"]
+}
+
+{
+  "project": "your-project-id",
+  "prodUrl": "https://your-deployment.convex.cloud"
 }

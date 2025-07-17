@@ -11,3 +11,11 @@ git add .
 git commit -m "🎉 Complete Prodflix SaaS platform"
 git remote add origin https://github.com/Sarvveshs/prodflix-saas.git
 git push -u origin main
+
+# Install dependencies
+npm install -g pnpm
+pnpm install
+
+# Start development
+npx convex dev
+pnpm dev
