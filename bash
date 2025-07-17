@@ -7,9 +7,8 @@ git add .
 # Make first commit
 git commit -m "🎉 Initial commit: Prodflix SaaS platform complete"
 
-# Connect to your GitHub repo
+# Connect to your GitHub repo (replace with your actual repo URL)
 git remote add origin https://github.com/Sarvveshs/prodflix-saas.git
 
-# Push to GitHub
-git branch -M main
+# Push your complete project
 git push -u origin main
