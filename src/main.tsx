@@ -10,6 +10,10 @@ import "./index.css";
 import Dashboard from "./pages/Dashboard.tsx";
 import Landing from "./pages/Landing.tsx";
 import NotFound from "./pages/NotFound.tsx";
+import MyList from "./pages/MyList.tsx";
+import FocusRooms from "./pages/FocusRooms.tsx";
+import Analytics from "./pages/Analytics.tsx";
+import Settings from "./pages/Settings.tsx";
 import { VlyToolbar } from "@/components/VlyToolbar";
 import { useEffect } from "react";
 
@@ -50,6 +54,11 @@ createRoot(document.getElementById("root")!).render(
             <Route path="/" element={<Landing />} />
             <Route path="/auth" element={<Auth />} />
             <Route path="/dashboard" element={<Dashboard />} />
+            <Route path="/home" element={<Dashboard />} />
+            <Route path="/my-list" element={<MyList />} />
+            <Route path="/focus-rooms" element={<FocusRooms />} />
+            <Route path="/analytics" element={<Analytics />} />
+            <Route path="/settings" element={<Settings />} />
           </Routes>
         </BrowserRouter>
         <Toaster />

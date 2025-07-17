@@ -1,5 +1,6 @@
 import { getAuthUserId } from "@convex-dev/auth/server";
-import { query, QueryCtx } from "./_generated/server";
+import { query, mutation, QueryCtx } from "./_generated/server";
+import { v } from "convex/values";
 
 /**
  * Get the current signed in user. Returns null if the user is not signed in.
@@ -31,3 +32,30 @@ export const getCurrentUser = async (ctx: QueryCtx) => {
   }
   return await ctx.db.get(userId);
 };
+
+export const updateUserProfile = mutation({
+  args: {
+    name: v.optional(v.string()),
+    preferences: v.optional(v.object({
+      pomodoroLength: v.number(),
+      shortBreakLength: v.number(),
+      longBreakLength: v.number(),
+      dailyGoal: v.number(),
+      notifications: v.boolean(),
+      theme: v.string(),
+    })),
+  },
+  handler: async (ctx, args) => {
+    const user = await getCurrentUser(ctx);
+    if (!user) {
+      throw new Error("User not authenticated");
+    }
+
+    const updates: any = {};
+    if (args.name !== undefined) updates.name = args.name;
+    if (args.preferences !== undefined) updates.preferences = args.preferences;
+
+    await ctx.db.patch(user._id, updates);
+    return user._id;
+  },
+});

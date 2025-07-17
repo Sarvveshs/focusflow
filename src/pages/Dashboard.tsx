@@ -23,10 +23,11 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { UserButton } from "@/components/auth/UserButton";
 import { useState } from "react";
+import { Link, useNavigate } from "react-router";
 
 function DashboardContent() {
   const { user } = useAuth();
-  const [activeView, setActiveView] = useState("home");
+  const navigate = useNavigate();
   
   const pinnedTasks = useQuery(api.tasks.getPinnedTasks);
   const priorityTasks = useQuery(api.tasks.getTodaysPriorityTasks);
@@ -34,11 +35,11 @@ function DashboardContent() {
   const todaysStats = useQuery(api.focus.getTodaysFocusStats);
 
   const sidebarItems = [
-    { id: "home", label: "Home", icon: <Play className="w-5 h-5" /> },
-    { id: "tasks", label: "My List", icon: <Star className="w-5 h-5" /> },
-    { id: "focus", label: "Focus Rooms", icon: <Users className="w-5 h-5" /> },
-    { id: "analytics", label: "Analytics", icon: <TrendingUp className="w-5 h-5" /> },
-    { id: "settings", label: "Settings", icon: <Settings className="w-5 h-5" /> },
+    { id: "home", label: "Home", icon: <Play className="w-5 h-5" />, path: "/dashboard" },
+    { id: "tasks", label: "My List", icon: <Star className="w-5 h-5" />, path: "/my-list" },
+    { id: "focus", label: "Focus Rooms", icon: <Users className="w-5 h-5" />, path: "/focus-rooms" },
+    { id: "analytics", label: "Analytics", icon: <TrendingUp className="w-5 h-5" />, path: "/analytics" },
+    { id: "settings", label: "Settings", icon: <Settings className="w-5 h-5" />, path: "/settings" },
   ];
 
   return (
@@ -52,21 +53,21 @@ function DashboardContent() {
       >
         <div className="flex items-center justify-between px-6 py-4">
           <div className="flex items-center space-x-8">
-            <div className="text-red-600 text-2xl font-bold">PRODFLIX</div>
+            <Link to="/dashboard" className="text-red-600 text-2xl font-bold">PRODFLIX</Link>
             <nav className="hidden md:flex space-x-6">
               {sidebarItems.map((item) => (
-                <button
+                <Link
                   key={item.id}
-                  onClick={() => setActiveView(item.id)}
+                  to={item.path}
                   className={`flex items-center space-x-2 px-3 py-2 rounded-md transition-colors ${
-                    activeView === item.id 
+                    item.path === "/dashboard" 
                       ? "bg-red-600 text-white" 
                       : "text-gray-400 hover:text-white hover:bg-gray-800"
                   }`}
                 >
                   {item.icon}
                   <span>{item.label}</span>
-                </button>
+                </Link>
               ))}
             </nav>
           </div>
@@ -82,211 +83,208 @@ function DashboardContent() {
 
       {/* Main Content */}
       <main className="pt-20 px-6 pb-6">
-        {activeView === "home" && (
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5 }}
-            className="max-w-7xl mx-auto space-y-8"
-          >
-            {/* Welcome Section */}
-            <div className="mb-8">
-              <h1 className="text-4xl font-bold mb-2">
-                Welcome back, {user?.name || "Productivity Hero"}!
-              </h1>
-              <p className="text-gray-400">Ready for another productive session?</p>
-            </div>
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.5 }}
+          className="max-w-7xl mx-auto space-y-8"
+        >
+          {/* Welcome Section */}
+          <div className="mb-8">
+            <h1 className="text-4xl font-bold mb-2">
+              Welcome back, {user?.name || "Productivity Hero"}!
+            </h1>
+            <p className="text-gray-400">Ready for another productive session?</p>
+          </div>
 
-            {/* Active Session Card */}
-            {activeSession && (
-              <motion.div
-                initial={{ scale: 0.95, opacity: 0 }}
-                animate={{ scale: 1, opacity: 1 }}
-                transition={{ duration: 0.3 }}
-              >
-                <Card className="bg-gradient-to-r from-red-600 to-red-700 border-red-500">
-                  <CardContent className="p-6">
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <h3 className="text-xl font-semibold mb-2">Focus Session Active</h3>
-                        <p className="text-red-100">
-                          {activeSession.type} • {activeSession.plannedDuration} minutes
-                        </p>
+          {/* Active Session Card */}
+          {activeSession && (
+            <motion.div
+              initial={{ scale: 0.95, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              transition={{ duration: 0.3 }}
+            >
+              <Card className="bg-gradient-to-r from-red-600 to-red-700 border-red-500">
+                <CardContent className="p-6">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <h3 className="text-xl font-semibold mb-2">Focus Session Active</h3>
+                      <p className="text-red-100">
+                        {activeSession.type} • {activeSession.plannedDuration} minutes
+                      </p>
+                    </div>
+                    <div className="flex items-center space-x-4">
+                      <div className="text-2xl font-mono">
+                        {/* Timer would go here */}
+                        25:00
                       </div>
-                      <div className="flex items-center space-x-4">
-                        <div className="text-2xl font-mono">
-                          {/* Timer would go here */}
-                          25:00
-                        </div>
-                        <Button variant="secondary">
-                          <Pause className="w-4 h-4 mr-2" />
-                          Pause
-                        </Button>
-                      </div>
+                      <Button variant="secondary">
+                        <Pause className="w-4 h-4 mr-2" />
+                        Pause
+                      </Button>
                     </div>
-                  </CardContent>
-                </Card>
-              </motion.div>
-            )}
-
-            {/* Today's Stats */}
-            <div className="grid md:grid-cols-4 gap-6">
-              <Card className="bg-gray-900 border-gray-800">
-                <CardContent className="p-6">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-gray-400 text-sm">Focus Time Today</p>
-                      <p className="text-2xl font-bold">
-                        {todaysStats?.totalFocusTime || 0}m
-                      </p>
-                    </div>
-                    <Clock className="w-8 h-8 text-blue-500" />
                   </div>
                 </CardContent>
               </Card>
+            </motion.div>
+          )}
 
-              <Card className="bg-gray-900 border-gray-800">
-                <CardContent className="p-6">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-gray-400 text-sm">Sessions</p>
-                      <p className="text-2xl font-bold">
-                        {todaysStats?.totalSessions || 0}
-                      </p>
-                    </div>
-                    <Target className="w-8 h-8 text-green-500" />
+          {/* Today's Stats */}
+          <div className="grid md:grid-cols-4 gap-6">
+            <Card className="bg-gray-900 border-gray-800">
+              <CardContent className="p-6">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-gray-400 text-sm">Focus Time Today</p>
+                    <p className="text-2xl font-bold">
+                      {todaysStats?.totalFocusTime || 0}m
+                    </p>
                   </div>
-                </CardContent>
-              </Card>
+                  <Clock className="w-8 h-8 text-blue-500" />
+                </div>
+              </CardContent>
+            </Card>
 
-              <Card className="bg-gray-900 border-gray-800">
-                <CardContent className="p-6">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-gray-400 text-sm">Streak</p>
-                      <p className="text-2xl font-bold">
-                        {user?.currentStreak || 0} days
-                      </p>
-                    </div>
-                    <Star className="w-8 h-8 text-yellow-500" />
+            <Card className="bg-gray-900 border-gray-800">
+              <CardContent className="p-6">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-gray-400 text-sm">Sessions</p>
+                    <p className="text-2xl font-bold">
+                      {todaysStats?.totalSessions || 0}
+                    </p>
                   </div>
-                </CardContent>
-              </Card>
+                  <Target className="w-8 h-8 text-green-500" />
+                </div>
+              </CardContent>
+            </Card>
 
-              <Card className="bg-gray-900 border-gray-800">
-                <CardContent className="p-6">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-gray-400 text-sm">Level</p>
-                      <p className="text-2xl font-bold">
-                        {user?.level || 1}
-                      </p>
-                    </div>
-                    <TrendingUp className="w-8 h-8 text-purple-500" />
+            <Card className="bg-gray-900 border-gray-800">
+              <CardContent className="p-6">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-gray-400 text-sm">Streak</p>
+                    <p className="text-2xl font-bold">
+                      {user?.currentStreak || 0} days
+                    </p>
                   </div>
-                </CardContent>
-              </Card>
+                  <Star className="w-8 h-8 text-yellow-500" />
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card className="bg-gray-900 border-gray-800">
+              <CardContent className="p-6">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-gray-400 text-sm">Level</p>
+                    <p className="text-2xl font-bold">
+                      {user?.level || 1}
+                    </p>
+                  </div>
+                  <TrendingUp className="w-8 h-8 text-purple-500" />
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Top Picks for Today */}
+          <div>
+            <h2 className="text-2xl font-bold mb-4">Top Picks for You Today</h2>
+            <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {priorityTasks?.slice(0, 6).map((task) => (
+                <motion.div
+                  key={task._id}
+                  whileHover={{ scale: 1.02 }}
+                  className="bg-gray-900 rounded-lg p-4 border border-gray-800 hover:border-gray-700 transition-all cursor-pointer"
+                >
+                  <div className="flex items-start justify-between mb-2">
+                    <h3 className="font-semibold truncate">{task.title}</h3>
+                    <Badge 
+                      variant={
+                        task.priority === "urgent" ? "destructive" :
+                        task.priority === "high" ? "default" :
+                        task.priority === "medium" ? "secondary" : "outline"
+                      }
+                    >
+                      {task.priority}
+                    </Badge>
+                  </div>
+                  {task.description && (
+                    <p className="text-gray-400 text-sm mb-3 line-clamp-2">
+                      {task.description}
+                    </p>
+                  )}
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center space-x-2 text-sm text-gray-500">
+                      {task.estimatedTime && (
+                        <span>{task.estimatedTime}m</span>
+                      )}
+                    </div>
+                    <Button size="sm" className="bg-red-600 hover:bg-red-700">
+                      <Play className="w-3 h-3 mr-1" />
+                      Start
+                    </Button>
+                  </div>
+                </motion.div>
+              ))}
             </div>
+          </div>
 
-            {/* Top Picks for Today */}
+          {/* My List (Pinned Tasks) */}
+          {pinnedTasks && pinnedTasks.length > 0 && (
             <div>
-              <h2 className="text-2xl font-bold mb-4">Top Picks for You Today</h2>
-              <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
-                {priorityTasks?.slice(0, 6).map((task) => (
+              <div className="flex items-center justify-between mb-4">
+                <h2 className="text-2xl font-bold">My List</h2>
+                <Link to="/my-list">
+                  <Button variant="outline" size="sm">View All</Button>
+                </Link>
+              </div>
+              <div className="flex space-x-4 overflow-x-auto pb-4">
+                {pinnedTasks.map((task) => (
                   <motion.div
                     key={task._id}
-                    whileHover={{ scale: 1.02 }}
-                    className="bg-gray-900 rounded-lg p-4 border border-gray-800 hover:border-gray-700 transition-all cursor-pointer"
+                    whileHover={{ scale: 1.05 }}
+                    className="flex-shrink-0 w-64 bg-gray-900 rounded-lg p-4 border border-gray-800 hover:border-gray-700 transition-all cursor-pointer"
                   >
-                    <div className="flex items-start justify-between mb-2">
-                      <h3 className="font-semibold truncate">{task.title}</h3>
-                      <Badge 
-                        variant={
-                          task.priority === "urgent" ? "destructive" :
-                          task.priority === "high" ? "default" :
-                          task.priority === "medium" ? "secondary" : "outline"
-                        }
-                      >
-                        {task.priority}
-                      </Badge>
-                    </div>
-                    {task.description && (
-                      <p className="text-gray-400 text-sm mb-3 line-clamp-2">
-                        {task.description}
-                      </p>
-                    )}
+                    <h3 className="font-semibold mb-2 truncate">{task.title}</h3>
+                    <p className="text-gray-400 text-sm mb-3 line-clamp-3">
+                      {task.description || "No description"}
+                    </p>
                     <div className="flex items-center justify-between">
-                      <div className="flex items-center space-x-2 text-sm text-gray-500">
-                        {task.estimatedTime && (
-                          <span>{task.estimatedTime}m</span>
-                        )}
-                      </div>
-                      <Button size="sm" className="bg-red-600 hover:bg-red-700">
-                        <Play className="w-3 h-3 mr-1" />
-                        Start
+                      <Badge variant="outline">{task.priority}</Badge>
+                      <Button size="sm" variant="ghost">
+                        <Play className="w-3 h-3" />
                       </Button>
                     </div>
                   </motion.div>
                 ))}
               </div>
             </div>
+          )}
 
-            {/* My List (Pinned Tasks) */}
-            {pinnedTasks && pinnedTasks.length > 0 && (
-              <div>
-                <h2 className="text-2xl font-bold mb-4">My List</h2>
-                <div className="flex space-x-4 overflow-x-auto pb-4">
-                  {pinnedTasks.map((task) => (
-                    <motion.div
-                      key={task._id}
-                      whileHover={{ scale: 1.05 }}
-                      className="flex-shrink-0 w-64 bg-gray-900 rounded-lg p-4 border border-gray-800 hover:border-gray-700 transition-all cursor-pointer"
-                    >
-                      <h3 className="font-semibold mb-2 truncate">{task.title}</h3>
-                      <p className="text-gray-400 text-sm mb-3 line-clamp-3">
-                        {task.description || "No description"}
-                      </p>
-                      <div className="flex items-center justify-between">
-                        <Badge variant="outline">{task.priority}</Badge>
-                        <Button size="sm" variant="ghost">
-                          <Play className="w-3 h-3" />
-                        </Button>
-                      </div>
-                    </motion.div>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* Quick Actions */}
-            <div className="flex flex-wrap gap-4">
-              <Button className="bg-red-600 hover:bg-red-700">
-                <Plus className="w-4 h-4 mr-2" />
-                New Task
-              </Button>
-              <Button variant="outline">
-                <Play className="w-4 h-4 mr-2" />
-                Quick Focus
-              </Button>
-              <Button variant="outline">
-                <Users className="w-4 h-4 mr-2" />
-                Join Focus Room
-              </Button>
-            </div>
-          </motion.div>
-        )}
-
-        {/* Other views would be implemented here */}
-        {activeView !== "home" && (
-          <div className="max-w-7xl mx-auto">
-            <div className="text-center py-20">
-              <h2 className="text-2xl font-bold mb-4">
-                {sidebarItems.find(item => item.id === activeView)?.label}
-              </h2>
-              <p className="text-gray-400">This section is coming soon!</p>
-            </div>
+          {/* Quick Actions */}
+          <div className="flex flex-wrap gap-4">
+            <Button 
+              className="bg-red-600 hover:bg-red-700"
+              onClick={() => navigate("/my-list")}
+            >
+              <Plus className="w-4 h-4 mr-2" />
+              New Task
+            </Button>
+            <Button variant="outline">
+              <Play className="w-4 h-4 mr-2" />
+              Quick Focus
+            </Button>
+            <Button 
+              variant="outline"
+              onClick={() => navigate("/focus-rooms")}
+            >
+              <Users className="w-4 h-4 mr-2" />
+              Join Focus Room
+            </Button>
           </div>
-        )}
+        </motion.div>
       </main>
     </div>
   );
