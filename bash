@@ -1,14 +1,13 @@
-# Initialize git
+# Create local folder
+mkdir prodflix-saas
+cd prodflix-saas
+
+# Copy all the provided source code files into this folder
+# (Use the complete code I provided above)
+
+# Initialize and push
 git init
-
-# Add all files
 git add .
-
-# Make first commit
-git commit -m "🎉 Initial commit: Prodflix SaaS platform complete"
-
-# Connect to your GitHub repo (replace with your actual repo URL)
+git commit -m "🎉 Complete Prodflix SaaS platform"
 git remote add origin https://github.com/Sarvveshs/prodflix-saas.git
-
-# Push your complete project
 git push -u origin main
