@@ -1,111 +1,427 @@
 "use client";
 
+import { Protected } from "@/lib/protected-page";
+import { motion } from "framer-motion";
+import { useAuth } from "@/hooks/use-auth";
+import { useQuery } from "convex/react";
+import { api } from "@/convex/_generated/api";
+import { 
+  Play, 
+  Pause, 
+  Plus, 
+  Clock, 
+  Target, 
+  TrendingUp,
+  Star,
+  Users,
+  Settings,
+  Search
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
-import { Authenticated, Unauthenticated, useConvexAuth } from "convex/react";
-import { Loader2 } from "lucide-react";
-import { useState } from "react";
+import { Card, CardContent } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { UserButton } from "@/components/auth/UserButton";
 import { Link, useNavigate } from "react-router";
-import { AuthCard } from "./AuthCard";
 
-interface AuthButtonProps {
-  trigger?: React.ReactNode;
-  dashboardTrigger?: React.ReactNode;
-  useModal?: boolean;
-}
+import { authTables } from "@convex-dev/auth/server";
+import { defineSchema, defineTable } from "convex/server";
+import { Infer, v } from "convex/values";
 
-const UnauthenticatedButton = ({ useModal, trigger }: AuthButtonProps) => {
-  const [open, setOpen] = useState(false);
-  const [isRedirecting, setIsRedirecting] = useState(false);
+export const ROLES = {
+  ADMIN: "admin",
+  USER: "user",
+  MEMBER: "member",
+} as const;
 
-  const navigate = useNavigate();
+export const roleValidator = v.union(
+  v.literal(ROLES.ADMIN),
+  v.literal(ROLES.USER),
+  v.literal(ROLES.MEMBER),
+);
+export type Role = Infer<typeof roleValidator>;
 
-  const handleOpenChange = (newOpen: boolean) => {
-    if (isRedirecting && !newOpen) {
-      return;
-    }
-    setOpen(newOpen);
-  };
+export const TASK_PRIORITY = {
+  LOW: "low",
+  MEDIUM: "medium",
+  HIGH: "high",
+  URGENT: "urgent",
+} as const;
 
-  const handleAuthSuccess = () => {
-    setIsRedirecting(true);
-  };
+export const taskPriorityValidator = v.union(
+  v.literal(TASK_PRIORITY.LOW),
+  v.literal(TASK_PRIORITY.MEDIUM),
+  v.literal(TASK_PRIORITY.HIGH),
+  v.literal(TASK_PRIORITY.URGENT),
+);
 
-  return (
-    <div>
-      {useModal ? (
-        <Dialog open={open} onOpenChange={handleOpenChange}>
-          <DialogTrigger asChild>
-            {trigger || <Button>Get Started</Button>}
-          </DialogTrigger>
-          <DialogContent className="bg-transparent border-none shadow-none">
-            <DialogTitle></DialogTitle>
-            <AuthCard onAuthSuccess={handleAuthSuccess} />
-          </DialogContent>
-        </Dialog>
-      ) : trigger ? (
-        <div onClick={() => navigate("/auth")}>{trigger}</div>
-      ) : (
-        <Button onClick={() => navigate("/auth")}>Get Started</Button>
-      )}
-    </div>
-  );
-};
+export const TASK_STATUS = {
+  TODO: "todo",
+  IN_PROGRESS: "in_progress",
+  COMPLETED: "completed",
+  ARCHIVED: "archived",
+} as const;
 
-export function AuthButton({
-  trigger,
-  dashboardTrigger,
-  useModal = true,
-}: AuthButtonProps) {
-  const { isLoading } = useConvexAuth();
+export const taskStatusValidator = v.union(
+  v.literal(TASK_STATUS.TODO),
+  v.literal(TASK_STATUS.IN_PROGRESS),
+  v.literal(TASK_STATUS.COMPLETED),
+  v.literal(TASK_STATUS.ARCHIVED),
+);
 
-  if (isLoading) {
-    return (
-      <Button disabled>
-        <div className="flex items-center gap-2">
-          <Loader2 className="h-4 w-4 animate-spin" />
-          Loading...
-        </div>
-      </Button>
-    );
-  }
+export const SESSION_TYPE = {
+  POMODORO: "pomodoro",
+  DEEP_WORK: "deep_work",
+  BREAK: "break",
+  CUSTOM: "custom",
+} as const;
 
-  return (
-    <div>
-      <Authenticated>
-        {dashboardTrigger ? (
-          <div>
-            {dashboardTrigger}
-          </div>
-        ) : (
-          <Button>
-            <Link to="/dashboard">Dashboard</Link>
-          </Button>
-        )}
-      </Authenticated>
+export const sessionTypeValidator = v.union(
+  v.literal(SESSION_TYPE.POMODORO),
+  v.literal(SESSION_TYPE.DEEP_WORK),
+  v.literal(SESSION_TYPE.BREAK),
+  v.literal(SESSION_TYPE.CUSTOM),
+);
 
-      <Unauthenticated>
-        <UnauthenticatedButton useModal={useModal} trigger={trigger} />
-      </Unauthenticated>
-    </div>
-  );
-}
+const schema = defineSchema(
+  {
+    ...authTables,
+    users: defineTable({
+      name: v.optional(v.string()),
+      image: v.optional(v.string()),
+      email: v.optional(v.string()),
+      emailVerificationTime: v.optional(v.number()),
+      isAnonymous: v.optional(v.boolean()),
+      role: v.optional(roleValidator),
+      totalFocusTime: v.optional(v.number()),
+      currentStreak: v.optional(v.number()),
+      longestStreak: v.optional(v.number()),
+      level: v.optional(v.number()),
+      points: v.optional(v.number()),
+      badges: v.optional(v.array(v.string())),
+      preferences: v.optional(v.object({
+        pomodoroLength: v.number(),
+        shortBreakLength: v.number(),
+        longBreakLength: v.number(),
+        dailyGoal: v.number(),
+        notifications: v.boolean(),
+        theme: v.string(),
+      })),
+    }).index("email", ["email"]),
 
-import { defineConfig } from "vite";
-import react from "@vitejs/plugin-react";
-import tailwindcss from "@tailwindcss/vite";
-import path from "path";
+    tasks: defineTable({
+      userId: v.id("users"),
+      title: v.string(),
+      description: v.optional(v.string()),
+      priority: taskPriorityValidator,
+      status: taskStatusValidator,
+      tags: v.optional(v.array(v.string())),
+      estimatedTime: v.optional(v.number()),
+      actualTime: v.optional(v.number()),
+      dueDate: v.optional(v.number()),
+      completedAt: v.optional(v.number()),
+      isPinned: v.optional(v.boolean()),
+      parentTaskId: v.optional(v.id("tasks")),
+      aiSuggested: v.optional(v.boolean()),
+    })
+      .index("by_user", ["userId"])
+      .index("by_user_status", ["userId", "status"])
+      .index("by_user_priority", ["userId", "priority"])
+      .index("by_due_date", ["dueDate"]),
 
-export default defineConfig({
-  plugins: [react(), tailwindcss()],
-  resolve: {
-    alias: {
-      "@": path.resolve(__dirname, "./src"),
-    },
+    focusSessions: defineTable({
+      userId: v.id("users"),
+      taskId: v.optional(v.id("tasks")),
+      type: sessionTypeValidator,
+      plannedDuration: v.number(),
+      actualDuration: v.optional(v.number()),
+      startedAt: v.number(),
+      completedAt: v.optional(v.number()),
+      isCompleted: v.boolean(),
+      notes: v.optional(v.string()),
+      distractions: v.optional(v.number()),
+    })
+      .index("by_user", ["userId"])
+      .index("by_user_date", ["userId", "startedAt"])
+      .index("by_task", ["taskId"]),
+
+    focusRooms: defineTable({
+      name: v.string(),
+      description: v.optional(v.string()),
+      createdBy: v.id("users"),
+      isPublic: v.boolean(),
+      maxParticipants: v.optional(v.number()),
+      currentParticipants: v.number(),
+      isActive: v.boolean(),
+      sessionType: sessionTypeValidator,
+      sessionDuration: v.number(),
+      tags: v.optional(v.array(v.string())),
+    })
+      .index("by_creator", ["createdBy"])
+      .index("by_public", ["isPublic"])
+      .index("by_active", ["isActive"]),
+
+    focusRoomParticipants: defineTable({
+      roomId: v.id("focusRooms"),
+      userId: v.id("users"),
+      joinedAt: v.number(),
+      leftAt: v.optional(v.number()),
+      isActive: v.boolean(),
+      status: v.optional(v.string()),
+      currentEmoji: v.optional(v.string()),
+    })
+      .index("by_room", ["roomId"])
+      .index("by_user", ["userId"])
+      .index("by_room_active", ["roomId", "isActive"]),
+
+    aiInsights: defineTable({
+      userId: v.id("users"),
+      type: v.string(),
+      content: v.string(),
+      metadata: v.optional(v.object({
+        taskId: v.optional(v.id("tasks")),
+        priority: v.optional(v.string()),
+        category: v.optional(v.string()),
+      })),
+      isRead: v.boolean(),
+      isApplied: v.optional(v.boolean()),
+    }).index("by_user", ["userId"]),
+
+    dailySummaries: defineTable({
+      userId: v.id("users"),
+      date: v.string(),
+      totalFocusTime: v.number(),
+      tasksCompleted: v.number(),
+      habitsCompleted: v.number(),
+      distractions: v.number(),
+      productivity_score: v.number(),
+      mood: v.optional(v.string()),
+      notes: v.optional(v.string()),
+    })
+      .index("by_user", ["userId"])
+      .index("by_user_date", ["userId", "date"]),
+
+    achievements: defineTable({
+      userId: v.id("users"),
+      badgeId: v.string(),
+      badgeName: v.string(),
+      badgeDescription: v.string(),
+      badgeIcon: v.string(),
+      earnedAt: v.number(),
+      category: v.string(),
+    }).index("by_user", ["userId"]),
   },
-});
+  {
+    schemaValidation: false,
+  },
+);
+
+export default schema;
+
+function DashboardContent() {
+  const { user } = useAuth();
+  const navigate = useNavigate();
+  
+  const pinnedTasks = useQuery(api.tasks.getPinnedTasks);
+  const priorityTasks = useQuery(api.tasks.getTodaysPriorityTasks);
+  const activeSession = useQuery(api.focus.getActiveSession);
+  const todaysStats = useQuery(api.focus.getTodaysFocusStats);
+
+  const sidebarItems = [
+    { id: "home", label: "Home", icon: <Play className="w-5 h-5" />, path: "/dashboard" },
+    { id: "tasks", label: "My List", icon: <Star className="w-5 h-5" />, path: "/my-list" },
+    { id: "focus", label: "Focus Rooms", icon: <Users className="w-5 h-5" />, path: "/focus-rooms" },
+    { id: "analytics", label: "Analytics", icon: <TrendingUp className="w-5 h-5" />, path: "/analytics" },
+    { id: "settings", label: "Settings", icon: <Settings className="w-5 h-5" />, path: "/settings" },
+  ];
+
+  return (
+    <div className="min-h-screen bg-black text-white">
+      {/* Netflix-style Header */}
+      <motion.header 
+        className="fixed top-0 left-0 right-0 z-50 bg-black/90 backdrop-blur-sm border-b border-gray-800"
+        initial={{ opacity: 0, y: -20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.5 }}
+      >
+        <div className="flex items-center justify-between px-6 py-4">
+          <div className="flex items-center space-x-8">
+            <Link to="/dashboard" className="text-red-600 text-2xl font-bold">PRODFLIX</Link>
+            <nav className="hidden md:flex space-x-6">
+              {sidebarItems.map((item) => (
+                <Link
+                  key={item.id}
+                  to={item.path}
+                  className={`flex items-center space-x-2 px-3 py-2 rounded-md transition-colors ${
+                    item.path === "/dashboard" 
+                      ? "bg-red-600 text-white" 
+                      : "text-gray-400 hover:text-white hover:bg-gray-800"
+                  }`}
+                >
+                  {item.icon}
+                  <span>{item.label}</span>
+                </Link>
+              ))}
+            </nav>
+          </div>
+          
+          <div className="flex items-center space-x-4">
+            <Button variant="ghost" size="icon">
+              <Search className="w-5 h-5" />
+            </Button>
+            <UserButton />
+          </div>
+        </div>
+      </motion.header>
+
+      {/* Main Content */}
+      <main className="pt-20 px-6 pb-6">
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.5 }}
+          className="max-w-7xl mx-auto space-y-8"
+        >
+          {/* Welcome Section */}
+          <div className="mb-8">
+            <h1 className="text-4xl font-bold mb-2">
+              Welcome back, {user?.name || "Productivity Hero"}!
+            </h1>
+            <p className="text-gray-400">Ready for another productive session?</p>
+          </div>
+
+          {/* Today's Stats */}
+          <div className="grid md:grid-cols-4 gap-6">
+            <Card className="bg-gray-900 border-gray-800">
+              <CardContent className="p-6">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-gray-400 text-sm">Focus Time Today</p>
+                    <p className="text-2xl font-bold">
+                      {todaysStats?.totalFocusTime || 0}m
+                    </p>
+                  </div>
+                  <Clock className="w-8 h-8 text-blue-500" />
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card className="bg-gray-900 border-gray-800">
+              <CardContent className="p-6">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-gray-400 text-sm">Sessions</p>
+                    <p className="text-2xl font-bold">
+                      {todaysStats?.totalSessions || 0}
+                    </p>
+                  </div>
+                  <Target className="w-8 h-8 text-green-500" />
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card className="bg-gray-900 border-gray-800">
+              <CardContent className="p-6">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-gray-400 text-sm">Streak</p>
+                    <p className="text-2xl font-bold">
+                      {user?.currentStreak || 0} days
+                    </p>
+                  </div>
+                  <Star className="w-8 h-8 text-yellow-500" />
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card className="bg-gray-900 border-gray-800">
+              <CardContent className="p-6">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-gray-400 text-sm">Level</p>
+                    <p className="text-2xl font-bold">
+                      {user?.level || 1}
+                    </p>
+                  </div>
+                  <TrendingUp className="w-8 h-8 text-purple-500" />
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Top Picks for Today */}
+          <div>
+            <h2 className="text-2xl font-bold mb-4">Top Picks for You Today</h2>
+            <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {priorityTasks?.slice(0, 6).map((task) => (
+                <motion.div
+                  key={task._id}
+                  whileHover={{ scale: 1.02 }}
+                  className="bg-gray-900 rounded-lg p-4 border border-gray-800 hover:border-gray-700 transition-all cursor-pointer"
+                >
+                  <div className="flex items-start justify-between mb-2">
+                    <h3 className="font-semibold truncate">{task.title}</h3>
+                    <Badge 
+                      variant={
+                        task.priority === "urgent" ? "destructive" :
+                        task.priority === "high" ? "default" :
+                        task.priority === "medium" ? "secondary" : "outline"
+                      }
+                    >
+                      {task.priority}
+                    </Badge>
+                  </div>
+                  {task.description && (
+                    <p className="text-gray-400 text-sm mb-3 line-clamp-2">
+                      {task.description}
+                    </p>
+                  )}
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center space-x-2 text-sm text-gray-500">
+                      {task.estimatedTime && (
+                        <span>{task.estimatedTime}m</span>
+                      )}
+                    </div>
+                    <Button size="sm" className="bg-red-600 hover:bg-red-700">
+                      <Play className="w-3 h-3 mr-1" />
+                      Start
+                    </Button>
+                  </div>
+                </motion.div>
+              ))}
+            </div>
+          </div>
+
+          {/* Quick Actions */}
+          <div className="flex flex-wrap gap-4">
+            <Button 
+              className="bg-red-600 hover:bg-red-700"
+              onClick={() => navigate("/my-list")}
+            >
+              <Plus className="w-4 h-4 mr-2" />
+              New Task
+            </Button>
+            <Button variant="outline">
+              <Play className="w-4 h-4 mr-2" />
+              Quick Focus
+            </Button>
+            <Button 
+              variant="outline"
+              onClick={() => navigate("/focus-rooms")}
+            >
+              <Users className="w-4 h-4 mr-2" />
+              Join Focus Room
+            </Button>
+          </div>
+        </motion.div>
+      </main>
+    </div>
+  );
+}
+
+export default function Dashboard() {
+  return (
+    <Protected>
+      <DashboardContent />
+    </Protected>
+  );
+}
