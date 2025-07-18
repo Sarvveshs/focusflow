@@ -68,7 +68,7 @@ function FocusRoomsContent() {
     tags: ""
   });
 
-  const publicRooms = useQuery(api.focusRooms.getPublicFocusRooms);
+  const focusRooms = useQuery(api.focusRooms.getFocusRooms);
   const userRooms = useQuery(api.focusRooms.getUserFocusRooms);
   const roomParticipants = selectedRoom ? useQuery(api.focusRooms.getRoomParticipants, { roomId: selectedRoom._id }) : null;
 
@@ -142,7 +142,7 @@ function FocusRoomsContent() {
     }
   };
 
-  const filteredRooms = publicRooms?.filter(room => {
+  const filteredRooms = focusRooms?.filter(room => {
     const matchesSearch = room.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
                          room.description?.toLowerCase().includes(searchTerm.toLowerCase());
     const matchesFilter = filterType === "all" || room.sessionType === filterType;
@@ -151,156 +151,155 @@ function FocusRoomsContent() {
 
   return (
     <div className="min-h-screen bg-black text-white">
-      {/* Netflix-style Header */}
+      {/* Mobile-Optimized Header */}
       <motion.header 
-        className="fixed top-0 left-0 right-0 z-50 bg-black/90 backdrop-blur-sm border-b border-gray-800"
+        className="fixed top-0 left-0 right-0 z-50 bg-black/95 backdrop-blur-sm border-b border-gray-600"
         initial={{ opacity: 0, y: -20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.5 }}
       >
-        <div className="flex items-center justify-between px-6 py-4">
-          <div className="flex items-center space-x-8">
-            <Link to="/dashboard" className="text-red-600 text-2xl font-bold">
+        <div className="flex items-center justify-between px-4 sm:px-6 py-3 sm:py-4">
+          <div className="flex items-center space-x-4 sm:space-x-8">
+            <Link to="/dashboard" className="text-red-500 text-xl sm:text-2xl font-bold">
               PRODFLIX
             </Link>
-            <nav className="hidden md:flex space-x-6">
-              <Link to="/dashboard" className="text-gray-400 hover:text-white transition-colors">
+            <nav className="hidden lg:flex space-x-6">
+              <Link to="/dashboard" className="text-gray-200 hover:text-white transition-colors text-sm">
                 Home
               </Link>
-              <Link to="/my-list" className="text-gray-400 hover:text-white transition-colors">
+              <Link to="/my-list" className="text-gray-200 hover:text-white transition-colors text-sm">
                 My List
               </Link>
-              <Link to="/focus-rooms" className="bg-red-600 text-white px-3 py-2 rounded-md">
+              <Link to="/focus-rooms" className="bg-red-600 text-white px-3 py-2 rounded-md text-sm">
                 Focus Rooms
               </Link>
-              <Link to="/analytics" className="text-gray-400 hover:text-white transition-colors">
+              <Link to="/analytics" className="text-gray-200 hover:text-white transition-colors text-sm">
                 Analytics
               </Link>
-              <Link to="/settings" className="text-gray-400 hover:text-white transition-colors">
+              <Link to="/settings" className="text-gray-200 hover:text-white transition-colors text-sm">
                 Settings
               </Link>
             </nav>
           </div>
-          <UserButton />
+          <UserButton size={8} />
         </div>
       </motion.header>
 
-      {/* Main Content */}
-      <main className="pt-20 px-6 pb-6">
+      {/* Main Content - Mobile Optimized */}
+      <main className="pt-16 sm:pt-20 px-4 sm:px-6 pb-6">
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5 }}
           className="max-w-7xl mx-auto"
         >
-          {/* Header Section */}
-          <div className="flex flex-col md:flex-row md:items-center justify-between mb-8">
+          {/* Header Section - Mobile Responsive */}
+          <div className="flex flex-col space-y-4 sm:flex-row sm:items-center sm:justify-between sm:space-y-0 mb-6 sm:mb-8">
             <div>
-              <h1 className="text-4xl font-bold mb-2">Focus Rooms</h1>
-              <p className="text-gray-400">Join collaborative focus sessions with others</p>
+              <h1 className="text-2xl sm:text-4xl font-bold mb-1 sm:mb-2 text-white">Focus Rooms</h1>
+              <p className="text-gray-200 text-sm sm:text-base">Join collaborative focus sessions</p>
             </div>
             
             <Dialog open={isCreateModalOpen} onOpenChange={setIsCreateModalOpen}>
               <DialogTrigger asChild>
-                <Button className="bg-red-600 hover:bg-red-700 mt-4 md:mt-0">
+                <Button className="bg-red-600 hover:bg-red-700 w-full sm:w-auto text-white font-medium">
                   <Plus className="w-4 h-4 mr-2" />
                   Create Room
                 </Button>
               </DialogTrigger>
-              <DialogContent className="sm:max-w-[500px] bg-gray-900 border-gray-800">
+              <DialogContent className="w-[95vw] max-w-[500px] max-h-[90vh] overflow-y-auto bg-gray-800 border-gray-600 text-white">
                 <DialogHeader>
-                  <DialogTitle>Create Focus Room</DialogTitle>
+                  <DialogTitle className="text-white text-lg sm:text-xl font-bold">Create Focus Room</DialogTitle>
                 </DialogHeader>
-                <form onSubmit={handleCreateRoom} className="space-y-4">
+                <form onSubmit={handleCreateRoom} className="space-y-4 sm:space-y-6">
                   <div>
-                    <Label htmlFor="name">Room Name *</Label>
+                    <Label htmlFor="name" className="text-white text-sm font-medium mb-2 block">Room Name *</Label>
                     <Input
                       id="name"
                       value={roomForm.name}
                       onChange={(e) => setRoomForm({...roomForm, name: e.target.value})}
                       placeholder="Enter room name..."
                       required
-                      className="bg-gray-800 border-gray-700"
+                      className="bg-gray-700 border-gray-500 text-white placeholder-gray-300 focus:border-red-500 focus:ring-red-500 text-base h-12"
                     />
                   </div>
                   
                   <div>
-                    <Label htmlFor="description">Description</Label>
+                    <Label htmlFor="description" className="text-white text-sm font-medium mb-2 block">Description</Label>
                     <Textarea
                       id="description"
                       value={roomForm.description}
                       onChange={(e) => setRoomForm({...roomForm, description: e.target.value})}
                       placeholder="Room description..."
-                      className="bg-gray-800 border-gray-700"
+                      className="bg-gray-700 border-gray-500 text-white placeholder-gray-300 focus:border-red-500 focus:ring-red-500 min-h-[100px] text-base"
                     />
                   </div>
 
-                  <div className="grid grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                      <Label htmlFor="sessionType">Session Type</Label>
+                      <Label htmlFor="sessionType" className="text-white text-sm font-medium mb-2 block">Session Type</Label>
                       <Select value={roomForm.sessionType} onValueChange={(value: any) => setRoomForm({...roomForm, sessionType: value})}>
-                        <SelectTrigger className="bg-gray-800 border-gray-700">
+                        <SelectTrigger className="bg-gray-700 border-gray-500 text-white focus:border-red-500 focus:ring-red-500 h-12">
                           <SelectValue />
                         </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="pomodoro">Pomodoro</SelectItem>
-                          <SelectItem value="deep_work">Deep Work</SelectItem>
-                          <SelectItem value="break">Break</SelectItem>
-                          <SelectItem value="custom">Custom</SelectItem>
+                        <SelectContent className="bg-gray-700 border-gray-500">
+                          <SelectItem value="pomodoro" className="text-white hover:bg-gray-600">Pomodoro</SelectItem>
+                          <SelectItem value="deep_work" className="text-white hover:bg-gray-600">Deep Work</SelectItem>
+                          <SelectItem value="break" className="text-white hover:bg-gray-600">Break</SelectItem>
+                          <SelectItem value="custom" className="text-white hover:bg-gray-600">Custom</SelectItem>
                         </SelectContent>
                       </Select>
                     </div>
 
                     <div>
-                      <Label htmlFor="sessionDuration">Duration (minutes)</Label>
+                      <Label htmlFor="sessionDuration" className="text-white text-sm font-medium mb-2 block">Duration (minutes)</Label>
                       <Input
                         id="sessionDuration"
                         type="number"
                         value={roomForm.sessionDuration}
                         onChange={(e) => setRoomForm({...roomForm, sessionDuration: parseInt(e.target.value)})}
                         placeholder="25"
-                        className="bg-gray-800 border-gray-700"
+                        className="bg-gray-700 border-gray-500 text-white placeholder-gray-300 focus:border-red-500 focus:ring-red-500 text-base h-12"
                       />
                     </div>
                   </div>
 
                   <div>
-                    <Label htmlFor="maxParticipants">Max Participants</Label>
+                    <Label htmlFor="maxParticipants" className="text-white text-sm font-medium mb-2 block">Max Participants</Label>
                     <Input
                       id="maxParticipants"
                       type="number"
                       value={roomForm.maxParticipants}
                       onChange={(e) => setRoomForm({...roomForm, maxParticipants: parseInt(e.target.value)})}
                       placeholder="10"
-                      className="bg-gray-800 border-gray-700"
+                      className="bg-gray-700 border-gray-500 text-white placeholder-gray-300 focus:border-red-500 focus:ring-red-500 text-base h-12"
                     />
                   </div>
 
                   <div className="flex items-center space-x-2">
-                    <Switch
+                    <input
+                      type="checkbox"
                       id="isPublic"
                       checked={roomForm.isPublic}
-                      onCheckedChange={(checked) => setRoomForm({...roomForm, isPublic: checked})}
+                      onChange={(e) => setRoomForm({...roomForm, isPublic: e.target.checked})}
+                      className="w-4 h-4 text-red-600 bg-gray-700 border-gray-500 rounded focus:ring-red-500"
                     />
-                    <Label htmlFor="isPublic">Public Room</Label>
+                    <Label htmlFor="isPublic" className="text-white text-sm font-medium">Make room public</Label>
                   </div>
 
-                  <div>
-                    <Label htmlFor="tags">Tags (comma-separated)</Label>
-                    <Input
-                      id="tags"
-                      value={roomForm.tags}
-                      onChange={(e) => setRoomForm({...roomForm, tags: e.target.value})}
-                      placeholder="productivity, study, work"
-                      className="bg-gray-800 border-gray-700"
-                    />
-                  </div>
-
-                  <div className="flex justify-end space-x-2 pt-4">
-                    <Button type="button" variant="outline" onClick={() => setIsCreateModalOpen(false)}>
+                  <div className="flex flex-col sm:flex-row justify-end space-y-3 sm:space-y-0 sm:space-x-3 pt-4">
+                    <Button 
+                      type="button" 
+                      variant="outline" 
+                      onClick={() => setIsCreateModalOpen(false)}
+                      className="w-full sm:w-auto border-gray-500 text-white hover:bg-gray-700 h-12"
+                    >
                       Cancel
                     </Button>
-                    <Button type="submit" className="bg-red-600 hover:bg-red-700">
+                    <Button 
+                      type="submit" 
+                      className="w-full sm:w-auto bg-red-600 hover:bg-red-700 text-white h-12 font-medium"
+                    >
                       Create Room
                     </Button>
                   </div>
@@ -309,181 +308,100 @@ function FocusRoomsContent() {
             </Dialog>
           </div>
 
-          {/* Search and Filters */}
-          <div className="flex flex-wrap gap-4 mb-6">
-            <div className="flex-1 min-w-64">
-              <div className="relative">
-                <Search className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
-                <Input
-                  placeholder="Search rooms..."
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  className="pl-10 bg-gray-800 border-gray-700"
-                />
-              </div>
-            </div>
-            
-            <Select value={filterType} onValueChange={setFilterType}>
-              <SelectTrigger className="w-40 bg-gray-800 border-gray-700">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Types</SelectItem>
-                <SelectItem value="pomodoro">Pomodoro</SelectItem>
-                <SelectItem value="deep_work">Deep Work</SelectItem>
-                <SelectItem value="break">Break</SelectItem>
-                <SelectItem value="custom">Custom</SelectItem>
-              </SelectContent>
-            </Select>
+          {/* Active Rooms Grid - Mobile Responsive */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
+            {focusRooms?.map((room) => (
+              <motion.div
+                key={room._id}
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                whileHover={{ scale: 1.02 }}
+                className="bg-gray-800 rounded-lg border border-gray-600 hover:border-gray-500 transition-all"
+              >
+                <Card className="bg-transparent border-none">
+                  <CardContent className="p-4 sm:p-6">
+                    <div className="flex items-start justify-between mb-3">
+                      <div className="flex-1 min-w-0">
+                        <h3 className="font-semibold mb-2 text-white text-base sm:text-lg truncate">
+                          {room.name}
+                        </h3>
+                        <div className="flex items-center space-x-2 mb-2">
+                          <Badge variant="outline" className="text-xs border-gray-500 text-gray-200 bg-gray-700">
+                            {room.sessionType.replace('_', ' ')}
+                          </Badge>
+                          <Badge variant="outline" className="text-xs border-gray-500 text-gray-200 bg-gray-700">
+                            {room.sessionDuration}m
+                          </Badge>
+                        </div>
+                      </div>
+                      
+                      <div className="flex items-center space-x-1 text-sm text-gray-300">
+                        <Users className="w-4 h-4" />
+                        <span>{room.currentParticipants}/{room.maxParticipants || '∞'}</span>
+                      </div>
+                    </div>
+
+                    {room.description && (
+                      <p className="text-gray-200 text-sm sm:text-base mb-4 line-clamp-2">
+                        {room.description}
+                      </p>
+                    )}
+
+                    <div className="flex items-center justify-between text-sm text-gray-300 mb-4">
+                      <div className="flex items-center space-x-1">
+                        <Clock className="w-4 h-4" />
+                        <span>{room.sessionDuration} minutes</span>
+                      </div>
+                      
+                      {room.isPublic && (
+                        <Badge variant="secondary" className="text-xs bg-green-900/30 text-green-300 border-green-700">
+                          Public
+                        </Badge>
+                      )}
+                    </div>
+
+                    {/* Mobile-Optimized Action Buttons */}
+                    <div className="flex items-center justify-between">
+                      <Button
+                        size="sm"
+                        className="bg-red-600 hover:bg-red-700 text-white flex-1 mr-2 h-10"
+                        onClick={() => handleJoinRoom(room._id)}
+                      >
+                        <Users className="w-4 h-4 mr-2" />
+                        Join Room
+                      </Button>
+                      
+                      {room.createdBy === user?._id && (
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => handleDeleteRoom(room._id)}
+                          className="h-10 w-10 text-red-400 hover:text-red-300"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </Button>
+                      )}
+                    </div>
+                  </CardContent>
+                </Card>
+              </motion.div>
+            ))}
           </div>
 
-          {/* My Rooms Section */}
-          {userRooms && userRooms.length > 0 && (
-            <div className="mb-8">
-              <h2 className="text-2xl font-bold mb-4">My Rooms</h2>
-              <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-                {userRooms.map((room) => (
-                  <motion.div
-                    key={room._id}
-                    whileHover={{ scale: 1.02 }}
-                    className="bg-gray-900 rounded-lg border border-gray-800 hover:border-gray-700 transition-all"
-                  >
-                    <Card className="bg-transparent border-none">
-                      <CardHeader className="pb-3">
-                        <div className="flex items-start justify-between">
-                          <div className="flex-1">
-                            <CardTitle className="text-lg mb-2">{room.name}</CardTitle>
-                            <div className="flex items-center space-x-2">
-                              <div className={`w-2 h-2 rounded-full ${getSessionTypeColor(room.sessionType)}`}></div>
-                              <Badge variant="outline" className="text-xs">
-                                {room.sessionType}
-                              </Badge>
-                              <Badge variant="outline" className="text-xs">
-                                {room.sessionDuration}m
-                              </Badge>
-                            </div>
-                          </div>
-                          {room.isPublic ? <Globe className="w-4 h-4 text-green-500" /> : <Lock className="w-4 h-4 text-yellow-500" />}
-                        </div>
-                      </CardHeader>
-                      <CardContent>
-                        {room.description && (
-                          <p className="text-gray-400 text-sm mb-3">{room.description}</p>
-                        )}
-                        <div className="flex items-center justify-between text-sm text-gray-500 mb-4">
-                          <div className="flex items-center space-x-1">
-                            <Users className="w-3 h-3" />
-                            <span>{room.currentParticipants}/{room.maxParticipants}</span>
-                          </div>
-                          <div className="flex items-center space-x-1">
-                            {getSessionTypeIcon(room.sessionType)}
-                            <span>{room.sessionDuration}m</span>
-                          </div>
-                        </div>
-                        <div className="flex space-x-2">
-                          <Button size="sm" className="flex-1 bg-red-600 hover:bg-red-700">
-                            <Settings className="w-3 h-3 mr-1" />
-                            Manage
-                          </Button>
-                        </div>
-                      </CardContent>
-                    </Card>
-                  </motion.div>
-                ))}
-              </div>
+          {/* Empty State - Mobile Optimized */}
+          {(!focusRooms || focusRooms.length === 0) && (
+            <div className="text-center py-12 sm:py-20">
+              <h3 className="text-xl sm:text-2xl font-semibold mb-3 text-white">No active rooms</h3>
+              <p className="text-gray-200 mb-6 text-base sm:text-lg">Create the first focus room!</p>
+              <Button 
+                className="bg-red-600 hover:bg-red-700 w-full sm:w-auto h-12 text-base font-medium"
+                onClick={() => setIsCreateModalOpen(true)}
+              >
+                <Plus className="w-5 h-5 mr-2" />
+                Create Room
+              </Button>
             </div>
           )}
-
-          {/* Public Rooms Section */}
-          <div>
-            <h2 className="text-2xl font-bold mb-4">Public Rooms</h2>
-            <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {filteredRooms?.map((room) => (
-                <motion.div
-                  key={room._id}
-                  whileHover={{ scale: 1.02 }}
-                  className="bg-gray-900 rounded-lg border border-gray-800 hover:border-gray-700 transition-all"
-                >
-                  <Card className="bg-transparent border-none">
-                    <CardHeader className="pb-3">
-                      <div className="flex items-start justify-between">
-                        <div className="flex-1">
-                          <CardTitle className="text-lg mb-2">{room.name}</CardTitle>
-                          <div className="flex items-center space-x-2 mb-2">
-                            <div className={`w-2 h-2 rounded-full ${getSessionTypeColor(room.sessionType)}`}></div>
-                            <Badge variant="outline" className="text-xs">
-                              {room.sessionType}
-                            </Badge>
-                            <Badge variant="outline" className="text-xs">
-                              {room.sessionDuration}m
-                            </Badge>
-                          </div>
-                          <p className="text-xs text-gray-500">by {room.creatorName}</p>
-                        </div>
-                        <Globe className="w-4 h-4 text-green-500" />
-                      </div>
-                    </CardHeader>
-                    <CardContent>
-                      {room.description && (
-                        <p className="text-gray-400 text-sm mb-3">{room.description}</p>
-                      )}
-                      
-                      {room.tags && room.tags.length > 0 && (
-                        <div className="flex flex-wrap gap-1 mb-3">
-                          {room.tags.map((tag, index) => (
-                            <Badge key={index} variant="secondary" className="text-xs">
-                              {tag}
-                            </Badge>
-                          ))}
-                        </div>
-                      )}
-
-                      <div className="flex items-center justify-between text-sm text-gray-500 mb-4">
-                        <div className="flex items-center space-x-1">
-                          <Users className="w-3 h-3" />
-                          <span>{room.currentParticipants}/{room.maxParticipants}</span>
-                        </div>
-                        <div className="flex items-center space-x-1">
-                          {getSessionTypeIcon(room.sessionType)}
-                          <span>{room.sessionDuration}m</span>
-                        </div>
-                      </div>
-
-                      <Button 
-                        size="sm" 
-                        className="w-full bg-red-600 hover:bg-red-700"
-                        onClick={() => handleJoinRoom(room._id)}
-                        disabled={room.currentParticipants >= (room.maxParticipants || 10)}
-                      >
-                        <UserPlus className="w-3 h-3 mr-1" />
-                        {room.currentParticipants >= (room.maxParticipants || 10) ? "Room Full" : "Join Room"}
-                      </Button>
-                    </CardContent>
-                  </Card>
-                </motion.div>
-              ))}
-            </div>
-
-            {(!filteredRooms || filteredRooms.length === 0) && (
-              <div className="text-center py-20">
-                <Users className="w-16 h-16 text-gray-600 mx-auto mb-4" />
-                <h3 className="text-xl font-semibold mb-2">No focus rooms found</h3>
-                <p className="text-gray-400 mb-6">
-                  {searchTerm || filterType !== "all" 
-                    ? "Try adjusting your search or filters" 
-                    : "Be the first to create a focus room!"
-                  }
-                </p>
-                <Button 
-                  className="bg-red-600 hover:bg-red-700"
-                  onClick={() => setIsCreateModalOpen(true)}
-                >
-                  <Plus className="w-4 h-4 mr-2" />
-                  Create Room
-                </Button>
-              </div>
-            )}
-          </div>
         </motion.div>
       </main>
     </div>

@@ -45,30 +45,17 @@ function SettingsContent() {
   const [activeTab, setActiveTab] = useState("profile");
 
   // Settings state
-  const [profileSettings, setProfileSettings] = useState({
+  const [profileForm, setProfileForm] = useState({
     name: user?.name || "",
     email: user?.email || "",
-  });
-
-  const [focusSettings, setFocusSettings] = useState({
-    pomodoroLength: user?.preferences?.pomodoroLength || 25,
-    shortBreakLength: user?.preferences?.shortBreakLength || 5,
-    longBreakLength: user?.preferences?.longBreakLength || 15,
-    dailyGoal: user?.preferences?.dailyGoal || 120,
-  });
-
-  const [notificationSettings, setNotificationSettings] = useState({
-    notifications: user?.preferences?.notifications ?? true,
-    emailNotifications: true,
-    pushNotifications: true,
-    breakReminders: true,
-    dailyReports: false,
-  });
-
-  const [appearanceSettings, setAppearanceSettings] = useState({
-    theme: user?.preferences?.theme || "dark",
-    soundEnabled: true,
-    animations: true,
+    preferences: {
+      pomodoroLength: user?.preferences?.pomodoroLength || 25,
+      shortBreakLength: user?.preferences?.shortBreakLength || 5,
+      longBreakLength: user?.preferences?.longBreakLength || 15,
+      dailyGoal: user?.preferences?.dailyGoal || 120,
+      notifications: user?.preferences?.notifications ?? true,
+      theme: user?.preferences?.theme || "dark",
+    }
   });
 
   const updateUser = useMutation(api.users.updateUserProfile);
@@ -76,15 +63,15 @@ function SettingsContent() {
   const handleSaveProfile = async () => {
     try {
       await updateUser({
-        name: profileSettings.name,
+        name: profileForm.name,
         preferences: {
           ...user?.preferences,
-          pomodoroLength: focusSettings.pomodoroLength,
-          shortBreakLength: focusSettings.shortBreakLength,
-          longBreakLength: focusSettings.longBreakLength,
-          dailyGoal: focusSettings.dailyGoal,
-          notifications: notificationSettings.notifications,
-          theme: appearanceSettings.theme,
+          pomodoroLength: profileForm.preferences.pomodoroLength,
+          shortBreakLength: profileForm.preferences.shortBreakLength,
+          longBreakLength: profileForm.preferences.longBreakLength,
+          dailyGoal: profileForm.preferences.dailyGoal,
+          notifications: profileForm.preferences.notifications,
+          theme: profileForm.preferences.theme,
         }
       });
       toast("Settings saved successfully!");
@@ -93,389 +80,232 @@ function SettingsContent() {
     }
   };
 
-  const tabs = [
-    { id: "profile", label: "Profile", icon: <User className="w-4 h-4" /> },
-    { id: "focus", label: "Focus Sessions", icon: <Clock className="w-4 h-4" /> },
-    { id: "notifications", label: "Notifications", icon: <Bell className="w-4 h-4" /> },
-    { id: "appearance", label: "Appearance", icon: <Palette className="w-4 h-4" /> },
-    { id: "privacy", label: "Privacy", icon: <Shield className="w-4 h-4" /> },
-    { id: "data", label: "Data", icon: <Database className="w-4 h-4" /> },
-  ];
+  const handleSavePreferences = async () => {
+    try {
+      await updateUser({
+        preferences: {
+          ...user?.preferences,
+          pomodoroLength: profileForm.preferences.pomodoroLength,
+          shortBreakLength: profileForm.preferences.shortBreakLength,
+          longBreakLength: profileForm.preferences.longBreakLength,
+          dailyGoal: profileForm.preferences.dailyGoal,
+          notifications: profileForm.preferences.notifications,
+          theme: profileForm.preferences.theme,
+        }
+      });
+      toast("Preferences saved successfully!");
+    } catch (error) {
+      toast("Failed to save preferences");
+    }
+  };
 
   return (
     <div className="min-h-screen bg-black text-white">
-      {/* Netflix-style Header */}
+      {/* Mobile-Optimized Header */}
       <motion.header 
-        className="fixed top-0 left-0 right-0 z-50 bg-black/90 backdrop-blur-sm border-b border-gray-800"
+        className="fixed top-0 left-0 right-0 z-50 bg-black/95 backdrop-blur-sm border-b border-gray-600"
         initial={{ opacity: 0, y: -20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.5 }}
       >
-        <div className="flex items-center justify-between px-6 py-4">
-          <div className="flex items-center space-x-8">
-            <Link to="/dashboard" className="text-red-600 text-2xl font-bold">
+        <div className="flex items-center justify-between px-4 sm:px-6 py-3 sm:py-4">
+          <div className="flex items-center space-x-4 sm:space-x-8">
+            <Link to="/dashboard" className="text-red-500 text-xl sm:text-2xl font-bold">
               PRODFLIX
             </Link>
-            <nav className="hidden md:flex space-x-6">
-              <Link to="/dashboard" className="text-gray-400 hover:text-white transition-colors">
+            <nav className="hidden lg:flex space-x-6">
+              <Link to="/dashboard" className="text-gray-200 hover:text-white transition-colors text-sm">
                 Home
               </Link>
-              <Link to="/my-list" className="text-gray-400 hover:text-white transition-colors">
+              <Link to="/my-list" className="text-gray-200 hover:text-white transition-colors text-sm">
                 My List
               </Link>
-              <Link to="/focus-rooms" className="text-gray-400 hover:text-white transition-colors">
+              <Link to="/focus-rooms" className="text-gray-200 hover:text-white transition-colors text-sm">
                 Focus Rooms
               </Link>
-              <Link to="/analytics" className="text-gray-400 hover:text-white transition-colors">
+              <Link to="/analytics" className="text-gray-200 hover:text-white transition-colors text-sm">
                 Analytics
               </Link>
-              <Link to="/settings" className="bg-red-600 text-white px-3 py-2 rounded-md">
+              <Link to="/settings" className="bg-red-600 text-white px-3 py-2 rounded-md text-sm">
                 Settings
               </Link>
             </nav>
           </div>
-          <UserButton />
+          <UserButton size={8} />
         </div>
       </motion.header>
 
-      {/* Main Content */}
-      <main className="pt-20 px-6 pb-6">
+      {/* Main Content - Mobile Optimized */}
+      <main className="pt-16 sm:pt-20 px-4 sm:px-6 pb-6">
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5 }}
-          className="max-w-7xl mx-auto"
+          className="max-w-4xl mx-auto"
         >
           {/* Header Section */}
-          <div className="mb-8">
-            <h1 className="text-4xl font-bold mb-2">Settings</h1>
-            <p className="text-gray-400">Customize your Prodflix experience</p>
+          <div className="mb-6 sm:mb-8">
+            <h1 className="text-2xl sm:text-4xl font-bold mb-1 sm:mb-2 text-white">Settings</h1>
+            <p className="text-gray-200 text-sm sm:text-base">Customize your Prodflix experience</p>
           </div>
 
-          <div className="grid lg:grid-cols-4 gap-6">
-            {/* Sidebar */}
-            <div className="lg:col-span-1">
-              <Card className="bg-gray-900 border-gray-800">
-                <CardContent className="p-4">
-                  <nav className="space-y-2">
-                    {tabs.map((tab) => (
-                      <button
-                        key={tab.id}
-                        onClick={() => setActiveTab(tab.id)}
-                        className={`w-full flex items-center space-x-3 px-3 py-2 rounded-lg text-left transition-colors ${
-                          activeTab === tab.id
-                            ? "bg-red-600 text-white"
-                            : "text-gray-400 hover:text-white hover:bg-gray-800"
-                        }`}
-                      >
-                        {tab.icon}
-                        <span>{tab.label}</span>
-                      </button>
-                    ))}
-                  </nav>
-                </CardContent>
-              </Card>
-            </div>
+          {/* Settings Sections - Mobile Responsive */}
+          <div className="space-y-6 sm:space-y-8">
+            {/* Profile Settings */}
+            <Card className="bg-gray-800 border-gray-600">
+              <CardHeader className="pb-4">
+                <CardTitle className="text-white text-lg sm:text-xl">Profile Settings</CardTitle>
+                <CardDescription className="text-gray-200">Update your personal information</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4 sm:space-y-6">
+                <div>
+                  <Label htmlFor="name" className="text-white text-sm font-medium mb-2 block">Display Name</Label>
+                  <Input
+                    id="name"
+                    value={profileForm.name}
+                    onChange={(e) => setProfileForm({...profileForm, name: e.target.value})}
+                    placeholder="Your name"
+                    className="bg-gray-700 border-gray-500 text-white placeholder-gray-300 focus:border-red-500 focus:ring-red-500 text-base h-12"
+                  />
+                </div>
+                
+                <div>
+                  <Label className="text-white text-sm font-medium mb-2 block">Email</Label>
+                  <Input
+                    value={user?.email || ""}
+                    disabled
+                    className="bg-gray-600 border-gray-500 text-gray-300 text-base h-12"
+                  />
+                  <p className="text-xs text-gray-400 mt-1">Email cannot be changed</p>
+                </div>
 
-            {/* Main Settings Content */}
-            <div className="lg:col-span-3">
-              <Card className="bg-gray-900 border-gray-800">
-                <CardContent className="p-6">
-                  {/* Profile Settings */}
-                  {activeTab === "profile" && (
-                    <div className="space-y-6">
-                      <div>
-                        <h3 className="text-xl font-semibold mb-4">Profile Information</h3>
-                        <div className="space-y-4">
-                          <div>
-                            <Label htmlFor="name">Display Name</Label>
-                            <Input
-                              id="name"
-                              value={profileSettings.name}
-                              onChange={(e) => setProfileSettings({...profileSettings, name: e.target.value})}
-                              className="bg-gray-800 border-gray-700"
-                            />
-                          </div>
-                          <div>
-                            <Label htmlFor="email">Email Address</Label>
-                            <Input
-                              id="email"
-                              value={profileSettings.email}
-                              disabled
-                              className="bg-gray-800 border-gray-700 opacity-50"
-                            />
-                            <p className="text-xs text-gray-500 mt-1">Email cannot be changed</p>
-                          </div>
-                        </div>
-                      </div>
+                <Button 
+                  onClick={handleSaveProfile}
+                  className="bg-red-600 hover:bg-red-700 text-white w-full sm:w-auto h-12 font-medium"
+                >
+                  Save Profile
+                </Button>
+              </CardContent>
+            </Card>
 
-                      <Separator className="bg-gray-700" />
-
-                      <div>
-                        <h4 className="text-lg font-medium mb-3">Account Stats</h4>
-                        <div className="grid md:grid-cols-3 gap-4">
-                          <div className="bg-gray-800 p-4 rounded-lg">
-                            <p className="text-2xl font-bold text-blue-500">{user?.totalFocusTime || 0}m</p>
-                            <p className="text-sm text-gray-400">Total Focus Time</p>
-                          </div>
-                          <div className="bg-gray-800 p-4 rounded-lg">
-                            <p className="text-2xl font-bold text-green-500">{user?.currentStreak || 0}</p>
-                            <p className="text-sm text-gray-400">Current Streak</p>
-                          </div>
-                          <div className="bg-gray-800 p-4 rounded-lg">
-                            <p className="text-2xl font-bold text-purple-500">{user?.level || 1}</p>
-                            <p className="text-sm text-gray-400">Level</p>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Focus Settings */}
-                  {activeTab === "focus" && (
-                    <div className="space-y-6">
-                      <div>
-                        <h3 className="text-xl font-semibold mb-4">Focus Session Settings</h3>
-                        <div className="space-y-6">
-                          <div>
-                            <Label>Pomodoro Length: {focusSettings.pomodoroLength} minutes</Label>
-                            <Slider
-                              value={[focusSettings.pomodoroLength]}
-                              onValueChange={(value) => setFocusSettings({...focusSettings, pomodoroLength: value[0]})}
-                              max={60}
-                              min={15}
-                              step={5}
-                              className="mt-2"
-                            />
-                          </div>
-                          <div>
-                            <Label>Short Break Length: {focusSettings.shortBreakLength} minutes</Label>
-                            <Slider
-                              value={[focusSettings.shortBreakLength]}
-                              onValueChange={(value) => setFocusSettings({...focusSettings, shortBreakLength: value[0]})}
-                              max={15}
-                              min={3}
-                              step={1}
-                              className="mt-2"
-                            />
-                          </div>
-                          <div>
-                            <Label>Long Break Length: {focusSettings.longBreakLength} minutes</Label>
-                            <Slider
-                              value={[focusSettings.longBreakLength]}
-                              onValueChange={(value) => setFocusSettings({...focusSettings, longBreakLength: value[0]})}
-                              max={30}
-                              min={10}
-                              step={5}
-                              className="mt-2"
-                            />
-                          </div>
-                          <div>
-                            <Label>Daily Focus Goal: {focusSettings.dailyGoal} minutes</Label>
-                            <Slider
-                              value={[focusSettings.dailyGoal]}
-                              onValueChange={(value) => setFocusSettings({...focusSettings, dailyGoal: value[0]})}
-                              max={480}
-                              min={30}
-                              step={30}
-                              className="mt-2"
-                            />
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Notification Settings */}
-                  {activeTab === "notifications" && (
-                    <div className="space-y-6">
-                      <div>
-                        <h3 className="text-xl font-semibold mb-4">Notification Preferences</h3>
-                        <div className="space-y-4">
-                          <div className="flex items-center justify-between">
-                            <div className="flex items-center space-x-3">
-                              <Bell className="w-5 h-5" />
-                              <div>
-                                <p className="font-medium">Enable Notifications</p>
-                                <p className="text-sm text-gray-400">Receive all notifications</p>
-                              </div>
-                            </div>
-                            <Switch
-                              checked={notificationSettings.notifications}
-                              onCheckedChange={(checked) => setNotificationSettings({...notificationSettings, notifications: checked})}
-                            />
-                          </div>
-                          <div className="flex items-center justify-between">
-                            <div className="flex items-center space-x-3">
-                              <Mail className="w-5 h-5" />
-                              <div>
-                                <p className="font-medium">Email Notifications</p>
-                                <p className="text-sm text-gray-400">Daily summaries and updates</p>
-                              </div>
-                            </div>
-                            <Switch
-                              checked={notificationSettings.emailNotifications}
-                              onCheckedChange={(checked) => setNotificationSettings({...notificationSettings, emailNotifications: checked})}
-                            />
-                          </div>
-                          <div className="flex items-center justify-between">
-                            <div className="flex items-center space-x-3">
-                              <Smartphone className="w-5 h-5" />
-                              <div>
-                                <p className="font-medium">Push Notifications</p>
-                                <p className="text-sm text-gray-400">Browser notifications</p>
-                              </div>
-                            </div>
-                            <Switch
-                              checked={notificationSettings.pushNotifications}
-                              onCheckedChange={(checked) => setNotificationSettings({...notificationSettings, pushNotifications: checked})}
-                            />
-                          </div>
-                          <div className="flex items-center justify-between">
-                            <div className="flex items-center space-x-3">
-                              <Clock className="w-5 h-5" />
-                              <div>
-                                <p className="font-medium">Break Reminders</p>
-                                <p className="text-sm text-gray-400">Remind me to take breaks</p>
-                              </div>
-                            </div>
-                            <Switch
-                              checked={notificationSettings.breakReminders}
-                              onCheckedChange={(checked) => setNotificationSettings({...notificationSettings, breakReminders: checked})}
-                            />
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Appearance Settings */}
-                  {activeTab === "appearance" && (
-                    <div className="space-y-6">
-                      <div>
-                        <h3 className="text-xl font-semibold mb-4">Appearance & Theme</h3>
-                        <div className="space-y-4">
-                          <div>
-                            <Label>Theme</Label>
-                            <Select value={appearanceSettings.theme} onValueChange={(value) => setAppearanceSettings({...appearanceSettings, theme: value})}>
-                              <SelectTrigger className="bg-gray-800 border-gray-700 mt-2">
-                                <SelectValue />
-                              </SelectTrigger>
-                              <SelectContent>
-                                <SelectItem value="dark">Dark</SelectItem>
-                                <SelectItem value="light">Light</SelectItem>
-                                <SelectItem value="auto">Auto</SelectItem>
-                              </SelectContent>
-                            </Select>
-                          </div>
-                          <div className="flex items-center justify-between">
-                            <div className="flex items-center space-x-3">
-                              <Volume2 className="w-5 h-5" />
-                              <div>
-                                <p className="font-medium">Sound Effects</p>
-                                <p className="text-sm text-gray-400">Play sounds for notifications</p>
-                              </div>
-                            </div>
-                            <Switch
-                              checked={appearanceSettings.soundEnabled}
-                              onCheckedChange={(checked) => setAppearanceSettings({...appearanceSettings, soundEnabled: checked})}
-                            />
-                          </div>
-                          <div className="flex items-center justify-between">
-                            <div className="flex items-center space-x-3">
-                              <Target className="w-5 h-5" />
-                              <div>
-                                <p className="font-medium">Animations</p>
-                                <p className="text-sm text-gray-400">Enable UI animations</p>
-                              </div>
-                            </div>
-                            <Switch
-                              checked={appearanceSettings.animations}
-                              onCheckedChange={(checked) => setAppearanceSettings({...appearanceSettings, animations: checked})}
-                            />
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Privacy Settings */}
-                  {activeTab === "privacy" && (
-                    <div className="space-y-6">
-                      <div>
-                        <h3 className="text-xl font-semibold mb-4">Privacy & Security</h3>
-                        <div className="space-y-4">
-                          <div className="bg-gray-800 p-4 rounded-lg">
-                            <h4 className="font-medium mb-2">Account Security</h4>
-                            <p className="text-sm text-gray-400 mb-3">
-                              Your account is secured with email OTP authentication.
-                            </p>
-                            <Button variant="outline" size="sm">
-                              Change Password
-                            </Button>
-                          </div>
-                          <div className="bg-gray-800 p-4 rounded-lg">
-                            <h4 className="font-medium mb-2">Data Privacy</h4>
-                            <p className="text-sm text-gray-400 mb-3">
-                              Control how your data is used and shared.
-                            </p>
-                            <div className="space-y-2">
-                              <div className="flex items-center justify-between">
-                                <span className="text-sm">Analytics tracking</span>
-                                <Switch defaultChecked />
-                              </div>
-                              <div className="flex items-center justify-between">
-                                <span className="text-sm">Usage statistics</span>
-                                <Switch defaultChecked />
-                              </div>
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Data Management */}
-                  {activeTab === "data" && (
-                    <div className="space-y-6">
-                      <div>
-                        <h3 className="text-xl font-semibold mb-4">Data Management</h3>
-                        <div className="space-y-4">
-                          <div className="bg-gray-800 p-4 rounded-lg">
-                            <h4 className="font-medium mb-2">Export Data</h4>
-                            <p className="text-sm text-gray-400 mb-3">
-                              Download all your productivity data.
-                            </p>
-                            <Button variant="outline" size="sm">
-                              <Database className="w-4 h-4 mr-2" />
-                              Export Data
-                            </Button>
-                          </div>
-                          <div className="bg-red-900/20 border border-red-800 p-4 rounded-lg">
-                            <h4 className="font-medium mb-2 text-red-400">Danger Zone</h4>
-                            <p className="text-sm text-gray-400 mb-3">
-                              Permanently delete your account and all associated data.
-                            </p>
-                            <Button variant="destructive" size="sm">
-                              <Trash2 className="w-4 h-4 mr-2" />
-                              Delete Account
-                            </Button>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Save Button */}
-                  <div className="flex justify-end pt-6 border-t border-gray-700">
-                    <Button onClick={handleSaveProfile} className="bg-red-600 hover:bg-red-700">
-                      <Save className="w-4 h-4 mr-2" />
-                      Save Changes
-                    </Button>
+            {/* Focus Preferences */}
+            <Card className="bg-gray-800 border-gray-600">
+              <CardHeader className="pb-4">
+                <CardTitle className="text-white text-lg sm:text-xl">Focus Preferences</CardTitle>
+                <CardDescription className="text-gray-200">Customize your focus session settings</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4 sm:space-y-6">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
+                  <div>
+                    <Label htmlFor="pomodoroLength" className="text-white text-sm font-medium mb-2 block">
+                      Pomodoro Length (minutes)
+                    </Label>
+                    <Input
+                      id="pomodoroLength"
+                      type="number"
+                      value={preferencesForm.pomodoroLength}
+                      onChange={(e) => setPreferencesForm({...preferencesForm, pomodoroLength: parseInt(e.target.value)})}
+                      className="bg-gray-700 border-gray-500 text-white focus:border-red-500 focus:ring-red-500 text-base h-12"
+                    />
                   </div>
-                </CardContent>
-              </Card>
-            </div>
+
+                  <div>
+                    <Label htmlFor="shortBreakLength" className="text-white text-sm font-medium mb-2 block">
+                      Short Break (minutes)
+                    </Label>
+                    <Input
+                      id="shortBreakLength"
+                      type="number"
+                      value={preferencesForm.shortBreakLength}
+                      onChange={(e) => setPreferencesForm({...preferencesForm, shortBreakLength: parseInt(e.target.value)})}
+                      className="bg-gray-700 border-gray-500 text-white focus:border-red-500 focus:ring-red-500 text-base h-12"
+                    />
+                  </div>
+
+                  <div>
+                    <Label htmlFor="longBreakLength" className="text-white text-sm font-medium mb-2 block">
+                      Long Break (minutes)
+                    </Label>
+                    <Input
+                      id="longBreakLength"
+                      type="number"
+                      value={preferencesForm.longBreakLength}
+                      onChange={(e) => setPreferencesForm({...preferencesForm, longBreakLength: parseInt(e.target.value)})}
+                      className="bg-gray-700 border-gray-500 text-white focus:border-red-500 focus:ring-red-500 text-base h-12"
+                    />
+                  </div>
+
+                  <div>
+                    <Label htmlFor="dailyGoal" className="text-white text-sm font-medium mb-2 block">
+                      Daily Goal (minutes)
+                    </Label>
+                    <Input
+                      id="dailyGoal"
+                      type="number"
+                      value={preferencesForm.dailyGoal}
+                      onChange={(e) => setPreferencesForm({...preferencesForm, dailyGoal: parseInt(e.target.value)})}
+                      className="bg-gray-700 border-gray-500 text-white focus:border-red-500 focus:ring-red-500 text-base h-12"
+                    />
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-between py-2">
+                  <div>
+                    <Label className="text-white text-sm font-medium">Notifications</Label>
+                    <p className="text-xs text-gray-300 mt-1">Receive break and session reminders</p>
+                  </div>
+                  <input
+                    type="checkbox"
+                    checked={preferencesForm.notifications}
+                    onChange={(e) => setPreferencesForm({...preferencesForm, notifications: e.target.checked})}
+                    className="w-5 h-5 text-red-600 bg-gray-700 border-gray-500 rounded focus:ring-red-500"
+                  />
+                </div>
+
+                <Button 
+                  onClick={handleSavePreferences}
+                  className="bg-red-600 hover:bg-red-700 text-white w-full sm:w-auto h-12 font-medium"
+                >
+                  Save Preferences
+                </Button>
+              </CardContent>
+            </Card>
+
+            {/* Account Actions */}
+            <Card className="bg-gray-800 border-gray-600">
+              <CardHeader className="pb-4">
+                <CardTitle className="text-white text-lg sm:text-xl">Account</CardTitle>
+                <CardDescription className="text-gray-200">Manage your account settings</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between p-4 bg-gray-700 rounded-lg">
+                  <div>
+                    <h4 className="text-white font-medium mb-1">Sign Out</h4>
+                    <p className="text-sm text-gray-300">Sign out of your Prodflix account</p>
+                  </div>
+                  <Button 
+                    variant="outline" 
+                    onClick={() => signOut()}
+                    className="mt-3 sm:mt-0 border-gray-500 text-white hover:bg-gray-600 w-full sm:w-auto h-10"
+                  >
+                    Sign Out
+                  </Button>
+                </div>
+
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between p-4 bg-red-900/20 rounded-lg border border-red-800/50">
+                  <div>
+                    <h4 className="text-red-300 font-medium mb-1">Danger Zone</h4>
+                    <p className="text-sm text-red-200">Permanently delete your account and all data</p>
+                  </div>
+                  <Button 
+                    variant="destructive" 
+                    className="mt-3 sm:mt-0 w-full sm:w-auto h-10"
+                  >
+                    Delete Account
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
           </div>
         </motion.div>
       </main>
