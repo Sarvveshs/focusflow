@@ -250,3 +250,39 @@ export const updateParticipantStatus = mutation({
     return participant._id;
   },
 });
+
+// Delete focus room (only creator can delete)
+export const deleteFocusRoom = mutation({
+  args: {
+    roomId: v.id("focusRooms"),
+  },
+  handler: async (ctx, args) => {
+    const user = await getCurrentUser(ctx);
+    if (!user) {
+      throw new Error("User not authenticated");
+    }
+
+    const room = await ctx.db.get(args.roomId);
+    if (!room) {
+      throw new Error("Room not found");
+    }
+
+    if (room.createdBy !== user._id) {
+      throw new Error("Only room creator can delete the room");
+    }
+
+    // Remove all participants first
+    const participants = await ctx.db
+      .query("focusRoomParticipants")
+      .withIndex("by_room", (q) => q.eq("roomId", args.roomId))
+      .collect();
+
+    for (const participant of participants) {
+      await ctx.db.delete(participant._id);
+    }
+
+    // Delete the room
+    await ctx.db.delete(args.roomId);
+    return args.roomId;
+  },
+});

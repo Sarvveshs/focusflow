@@ -1,101 +1,74 @@
 import { Protected } from "@/lib/protected-page";
 import { motion } from "framer-motion";
 import { useAuth } from "@/hooks/use-auth";
-import { useMutation } from "convex/react";
+import { useQuery, useMutation } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import { 
   Settings as SettingsIcon, 
   User, 
   Bell, 
-  Palette, 
   Shield, 
-  Database,
+  Palette,
   Clock,
   Target,
-  Moon,
-  Sun,
-  Volume2,
-  VolumeX,
-  Smartphone,
-  Mail,
-  Save,
-  Trash2
+  Users,
+  TrendingUp,
+  Search
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
 import { UserButton } from "@/components/auth/UserButton";
 import { useState } from "react";
 import { Link } from "react-router";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { 
-  Select, 
-  SelectContent, 
-  SelectItem, 
-  SelectTrigger, 
-  SelectValue 
-} from "@/components/ui/select";
-import { Switch } from "@/components/ui/switch";
-import { Slider } from "@/components/ui/slider";
-import { Separator } from "@/components/ui/separator";
 import { toast } from "sonner";
 
 function SettingsContent() {
-  const { user } = useAuth();
-  const [activeTab, setActiveTab] = useState("profile");
-
-  // Settings state
+  const { user, signOut } = useAuth();
+  const updateUserProfile = useMutation(api.users.updateUserProfile);
+  
   const [profileForm, setProfileForm] = useState({
-    name: user?.name || "",
-    email: user?.email || "",
-    preferences: {
-      pomodoroLength: user?.preferences?.pomodoroLength || 25,
-      shortBreakLength: user?.preferences?.shortBreakLength || 5,
-      longBreakLength: user?.preferences?.longBreakLength || 15,
-      dailyGoal: user?.preferences?.dailyGoal || 120,
-      notifications: user?.preferences?.notifications ?? true,
-      theme: user?.preferences?.theme || "dark",
-    }
+    name: user?.name || ""
   });
 
-  const updateUser = useMutation(api.users.updateUserProfile);
+  const [preferencesForm, setPreferencesForm] = useState({
+    pomodoroLength: user?.preferences?.pomodoroLength || 25,
+    shortBreakLength: user?.preferences?.shortBreakLength || 5,
+    longBreakLength: user?.preferences?.longBreakLength || 15,
+    dailyGoal: user?.preferences?.dailyGoal || 120,
+    notifications: user?.preferences?.notifications ?? true,
+    theme: user?.preferences?.theme || "dark"
+  });
 
-  const handleSaveProfile = async () => {
+  const handleUpdateProfile = async (e: React.FormEvent) => {
+    e.preventDefault();
     try {
-      await updateUser({
-        name: profileForm.name,
-        preferences: {
-          ...user?.preferences,
-          pomodoroLength: profileForm.preferences.pomodoroLength,
-          shortBreakLength: profileForm.preferences.shortBreakLength,
-          longBreakLength: profileForm.preferences.longBreakLength,
-          dailyGoal: profileForm.preferences.dailyGoal,
-          notifications: profileForm.preferences.notifications,
-          theme: profileForm.preferences.theme,
-        }
+      await updateUserProfile({
+        name: profileForm.name
       });
-      toast("Settings saved successfully!");
+      toast.success("Profile updated successfully!");
     } catch (error) {
-      toast("Failed to save settings");
+      toast.error("Failed to update profile");
     }
   };
 
-  const handleSavePreferences = async () => {
+  const handleUpdatePreferences = async () => {
     try {
-      await updateUser({
+      await updateUserProfile({
         preferences: {
-          ...user?.preferences,
-          pomodoroLength: profileForm.preferences.pomodoroLength,
-          shortBreakLength: profileForm.preferences.shortBreakLength,
-          longBreakLength: profileForm.preferences.longBreakLength,
-          dailyGoal: profileForm.preferences.dailyGoal,
-          notifications: profileForm.preferences.notifications,
-          theme: profileForm.preferences.theme,
+          pomodoroLength: preferencesForm.pomodoroLength,
+          shortBreakLength: preferencesForm.shortBreakLength,
+          longBreakLength: preferencesForm.longBreakLength,
+          dailyGoal: preferencesForm.dailyGoal,
+          notifications: preferencesForm.notifications,
+          theme: preferencesForm.theme
         }
       });
-      toast("Preferences saved successfully!");
+      toast.success("Preferences updated successfully!");
     } catch (error) {
-      toast("Failed to save preferences");
+      toast.error("Failed to update preferences");
     }
   };
 
@@ -146,55 +119,49 @@ function SettingsContent() {
           {/* Header Section */}
           <div className="mb-6 sm:mb-8">
             <h1 className="text-2xl sm:text-4xl font-bold mb-1 sm:mb-2 text-white">Settings</h1>
-            <p className="text-gray-200 text-sm sm:text-base">Customize your Prodflix experience</p>
+            <p className="text-gray-200 text-sm sm:text-base">Manage your account and preferences</p>
           </div>
 
-          {/* Settings Sections - Mobile Responsive */}
+          {/* Settings Sections */}
           <div className="space-y-6 sm:space-y-8">
             {/* Profile Settings */}
             <Card className="bg-gray-800 border-gray-600">
-              <CardHeader className="pb-4">
-                <CardTitle className="text-white text-lg sm:text-xl">Profile Settings</CardTitle>
+              <CardHeader>
+                <CardTitle className="text-white text-lg sm:text-xl font-bold">Profile Settings</CardTitle>
                 <CardDescription className="text-gray-200">Update your personal information</CardDescription>
               </CardHeader>
-              <CardContent className="space-y-4 sm:space-y-6">
-                <div>
-                  <Label htmlFor="name" className="text-white text-sm font-medium mb-2 block">Display Name</Label>
-                  <Input
-                    id="name"
-                    value={profileForm.name}
-                    onChange={(e) => setProfileForm({...profileForm, name: e.target.value})}
-                    placeholder="Your name"
-                    className="bg-gray-700 border-gray-500 text-white placeholder-gray-300 focus:border-red-500 focus:ring-red-500 text-base h-12"
-                  />
-                </div>
-                
-                <div>
-                  <Label className="text-white text-sm font-medium mb-2 block">Email</Label>
-                  <Input
-                    value={user?.email || ""}
-                    disabled
-                    className="bg-gray-600 border-gray-500 text-gray-300 text-base h-12"
-                  />
-                  <p className="text-xs text-gray-400 mt-1">Email cannot be changed</p>
-                </div>
-
-                <Button 
-                  onClick={handleSaveProfile}
-                  className="bg-red-600 hover:bg-red-700 text-white w-full sm:w-auto h-12 font-medium"
-                >
-                  Save Profile
-                </Button>
+              <CardContent className="p-4 sm:p-6">
+                <form onSubmit={handleUpdateProfile} className="space-y-4 sm:space-y-6">
+                  <div>
+                    <Label htmlFor="name" className="text-white text-sm font-medium mb-2 block">
+                      Display Name
+                    </Label>
+                    <Input
+                      id="name"
+                      value={profileForm.name}
+                      onChange={(e) => setProfileForm({...profileForm, name: e.target.value})}
+                      placeholder="Enter your name"
+                      className="bg-gray-700 border-gray-500 text-white placeholder-gray-300 focus:border-red-500 focus:ring-red-500 text-base h-12"
+                    />
+                  </div>
+                  
+                  <Button 
+                    type="submit"
+                    className="w-full sm:w-auto bg-red-600 hover:bg-red-700 text-white h-12 font-medium"
+                  >
+                    Update Profile
+                  </Button>
+                </form>
               </CardContent>
             </Card>
 
             {/* Focus Preferences */}
             <Card className="bg-gray-800 border-gray-600">
-              <CardHeader className="pb-4">
-                <CardTitle className="text-white text-lg sm:text-xl">Focus Preferences</CardTitle>
+              <CardHeader>
+                <CardTitle className="text-white text-lg sm:text-xl font-bold">Focus Preferences</CardTitle>
                 <CardDescription className="text-gray-200">Customize your focus session settings</CardDescription>
               </CardHeader>
-              <CardContent className="space-y-4 sm:space-y-6">
+              <CardContent className="p-4 sm:p-6 space-y-4 sm:space-y-6">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
                   <div>
                     <Label htmlFor="pomodoroLength" className="text-white text-sm font-medium mb-2 block">
@@ -249,22 +216,23 @@ function SettingsContent() {
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between py-2">
+                <div className="flex items-center justify-between">
                   <div>
-                    <Label className="text-white text-sm font-medium">Notifications</Label>
-                    <p className="text-xs text-gray-300 mt-1">Receive break and session reminders</p>
+                    <Label htmlFor="notifications" className="text-white text-sm font-medium">
+                      Enable Notifications
+                    </Label>
+                    <p className="text-gray-300 text-xs mt-1">Get reminders for breaks and sessions</p>
                   </div>
-                  <input
-                    type="checkbox"
+                  <Switch
+                    id="notifications"
                     checked={preferencesForm.notifications}
-                    onChange={(e) => setPreferencesForm({...preferencesForm, notifications: e.target.checked})}
-                    className="w-5 h-5 text-red-600 bg-gray-700 border-gray-500 rounded focus:ring-red-500"
+                    onCheckedChange={(checked: boolean) => setPreferencesForm({...preferencesForm, notifications: checked})}
                   />
                 </div>
 
                 <Button 
-                  onClick={handleSavePreferences}
-                  className="bg-red-600 hover:bg-red-700 text-white w-full sm:w-auto h-12 font-medium"
+                  onClick={handleUpdatePreferences}
+                  className="w-full sm:w-auto bg-red-600 hover:bg-red-700 text-white h-12 font-medium"
                 >
                   Save Preferences
                 </Button>
@@ -273,36 +241,28 @@ function SettingsContent() {
 
             {/* Account Actions */}
             <Card className="bg-gray-800 border-gray-600">
-              <CardHeader className="pb-4">
-                <CardTitle className="text-white text-lg sm:text-xl">Account</CardTitle>
+              <CardHeader>
+                <CardTitle className="text-white text-lg sm:text-xl font-bold">Account</CardTitle>
                 <CardDescription className="text-gray-200">Manage your account settings</CardDescription>
               </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between p-4 bg-gray-700 rounded-lg">
-                  <div>
-                    <h4 className="text-white font-medium mb-1">Sign Out</h4>
-                    <p className="text-sm text-gray-300">Sign out of your Prodflix account</p>
+              <CardContent className="p-4 sm:p-6">
+                <div className="space-y-4">
+                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between space-y-3 sm:space-y-0">
+                    <div>
+                      <h3 className="text-white font-medium">Sign Out</h3>
+                      <p className="text-gray-300 text-sm">Sign out of your account</p>
+                    </div>
+                    <Button 
+                      variant="outline" 
+                      onClick={() => {
+                        signOut();
+                        toast.success("Signed out successfully");
+                      }}
+                      className="w-full sm:w-auto border-gray-500 text-white hover:bg-gray-700 h-12"
+                    >
+                      Sign Out
+                    </Button>
                   </div>
-                  <Button 
-                    variant="outline" 
-                    onClick={() => signOut()}
-                    className="mt-3 sm:mt-0 border-gray-500 text-white hover:bg-gray-600 w-full sm:w-auto h-10"
-                  >
-                    Sign Out
-                  </Button>
-                </div>
-
-                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between p-4 bg-red-900/20 rounded-lg border border-red-800/50">
-                  <div>
-                    <h4 className="text-red-300 font-medium mb-1">Danger Zone</h4>
-                    <p className="text-sm text-red-200">Permanently delete your account and all data</p>
-                  </div>
-                  <Button 
-                    variant="destructive" 
-                    className="mt-3 sm:mt-0 w-full sm:w-auto h-10"
-                  >
-                    Delete Account
-                  </Button>
                 </div>
               </CardContent>
             </Card>

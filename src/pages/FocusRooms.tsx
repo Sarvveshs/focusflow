@@ -7,11 +7,15 @@ import { Id } from "@/convex/_generated/dataModel";
 import { 
   Users, 
   Plus, 
+  Search, 
+  Filter, 
   Clock, 
   Play, 
   Pause, 
   UserPlus, 
   Settings,
+  LogOut,
+  Trash2,
   Globe,
   Lock,
   Coffee,
@@ -19,9 +23,7 @@ import {
   Target,
   Zap,
   Heart,
-  Smile,
-  Search,
-  Filter
+  Smile
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -68,13 +70,14 @@ function FocusRoomsContent() {
     tags: ""
   });
 
-  const focusRooms = useQuery(api.focusRooms.getFocusRooms);
+  const focusRooms = useQuery(api.focusRooms.getUserFocusRooms);
   const userRooms = useQuery(api.focusRooms.getUserFocusRooms);
   const roomParticipants = selectedRoom ? useQuery(api.focusRooms.getRoomParticipants, { roomId: selectedRoom._id }) : null;
 
   const createRoom = useMutation(api.focusRooms.createFocusRoom);
   const joinRoom = useMutation(api.focusRooms.joinFocusRoom);
   const leaveRoom = useMutation(api.focusRooms.leaveFocusRoom);
+  const deleteRoom = useMutation(api.focusRooms.deleteFocusRoom);
   const updateStatus = useMutation(api.focusRooms.updateParticipantStatus);
 
   const handleCreateRoom = async (e: React.FormEvent) => {
@@ -124,6 +127,15 @@ function FocusRoomsContent() {
     }
   };
 
+  const handleDeleteRoom = async (roomId: Id<"focusRooms">) => {
+    try {
+      await deleteRoom({ roomId });
+      toast.success("Room deleted successfully");
+    } catch (error) {
+      toast.error("Failed to delete room");
+    }
+  };
+
   const getSessionTypeIcon = (type: string) => {
     switch (type) {
       case "pomodoro": return <Clock className="w-4 h-4" />;
@@ -142,11 +154,10 @@ function FocusRoomsContent() {
     }
   };
 
-  const filteredRooms = focusRooms?.filter(room => {
-    const matchesSearch = room.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         room.description?.toLowerCase().includes(searchTerm.toLowerCase());
-    const matchesFilter = filterType === "all" || room.sessionType === filterType;
-    return matchesSearch && matchesFilter;
+  const filteredRooms = focusRooms?.filter((room: any) => {
+    if (filterType !== "all" && room.sessionType !== filterType) return false;
+    if (searchTerm && !room.name.toLowerCase().includes(searchTerm.toLowerCase())) return false;
+    return true;
   });
 
   return (
@@ -310,7 +321,7 @@ function FocusRoomsContent() {
 
           {/* Active Rooms Grid - Mobile Responsive */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
-            {focusRooms?.map((room) => (
+            {focusRooms?.map((room: any) => (
               <motion.div
                 key={room._id}
                 initial={{ opacity: 0, y: 20 }}
