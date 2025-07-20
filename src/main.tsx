@@ -16,6 +16,7 @@ import Analytics from "./pages/Analytics.tsx";
 import Settings from "./pages/Settings.tsx";
 import { VlyToolbar } from "@/components/VlyToolbar";
 import { useEffect } from "react";
+import Admin from "./pages/Admin.tsx";
 
 const convex = new ConvexReactClient(import.meta.env.VITE_CONVEX_URL as string);
 
@@ -44,7 +45,6 @@ function RouteSyncer() {
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <VlyToolbar />
     <InstrumentationProvider>
       <ConvexAuthProvider client={convex}>
         <BrowserRouter>
@@ -59,6 +59,7 @@ createRoot(document.getElementById("root")!).render(
             <Route path="/focus-rooms" element={<FocusRooms />} />
             <Route path="/analytics" element={<Analytics />} />
             <Route path="/settings" element={<Settings />} />
+            <Route path="/admin" element={<Admin />} />
           </Routes>
         </BrowserRouter>
         <Toaster />

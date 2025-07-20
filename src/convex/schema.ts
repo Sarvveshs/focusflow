@@ -225,6 +225,28 @@ const schema = defineSchema(
       earnedAt: v.number(),
       category: v.string(), // "focus", "habits", "tasks", "collaboration"
     }).index("by_user", ["userId"]),
+
+    // Add shared tasks table for task handoffs
+    sharedTasks: defineTable({
+      originalTaskId: v.id("tasks"),
+      originalUserId: v.id("users"),
+      roomId: v.id("focusRooms"),
+      title: v.string(),
+      description: v.optional(v.string()),
+      priority: taskPriorityValidator,
+      timeInvested: v.number(), // minutes already spent
+      estimatedTimeRemaining: v.optional(v.number()),
+      tags: v.optional(v.array(v.string())),
+      donatedAt: v.number(),
+      claimedBy: v.optional(v.id("users")),
+      claimedAt: v.optional(v.number()),
+      isActive: v.boolean(),
+      notes: v.optional(v.string()), // notes from original user
+    })
+      .index("by_room", ["roomId"])
+      .index("by_room_active", ["roomId", "isActive"])
+      .index("by_original_user", ["originalUserId"])
+      .index("by_claimed_user", ["claimedBy"]),
   },
   {
     schemaValidation: false,

@@ -13,12 +13,15 @@ import type {
   FilterApi,
   FunctionReference,
 } from "convex/server";
+import type * as admin from "../admin.js";
 import type * as ai from "../ai.js";
 import type * as auth_emailOtp from "../auth/emailOtp.js";
 import type * as auth from "../auth.js";
 import type * as focus from "../focus.js";
 import type * as focusRooms from "../focusRooms.js";
+import type * as generators_createAdmin from "../generators/createAdmin.js";
 import type * as http from "../http.js";
+import type * as taskHandoff from "../taskHandoff.js";
 import type * as tasks from "../tasks.js";
 import type * as users from "../users.js";
 
@@ -31,12 +34,15 @@ import type * as users from "../users.js";
  * ```
  */
 declare const fullApi: ApiFromModules<{
+  admin: typeof admin;
   ai: typeof ai;
   "auth/emailOtp": typeof auth_emailOtp;
   auth: typeof auth;
   focus: typeof focus;
   focusRooms: typeof focusRooms;
+  "generators/createAdmin": typeof generators_createAdmin;
   http: typeof http;
+  taskHandoff: typeof taskHandoff;
   tasks: typeof tasks;
   users: typeof users;
 }>;

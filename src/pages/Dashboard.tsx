@@ -40,6 +40,7 @@ function DashboardContent() {
     { id: "focus", label: "Focus Rooms", icon: <Users className="w-5 h-5" />, path: "/focus-rooms" },
     { id: "analytics", label: "Analytics", icon: <TrendingUp className="w-5 h-5" />, path: "/analytics" },
     { id: "settings", label: "Settings", icon: <Settings className="w-5 h-5" />, path: "/settings" },
+    ...(user?.role === "admin" ? [{ id: "admin", label: "Admin", icon: <Settings className="w-5 h-5" />, path: "/admin" }] : []),
   ];
 
   return (

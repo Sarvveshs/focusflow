@@ -77,6 +77,17 @@ function MyListContent() {
 
   const handleCreateTask = async (e: React.FormEvent) => {
     e.preventDefault();
+    
+    // Validate due date is not in the past
+    if (taskForm.dueDate) {
+      const selectedDate = new Date(taskForm.dueDate);
+      const now = new Date();
+      if (selectedDate < now) {
+        toast.error("Due date cannot be in the past");
+        return;
+      }
+    }
+    
     try {
       if (editingTask) {
         // Update existing task
@@ -89,7 +100,7 @@ function MyListContent() {
           tags: taskForm.tags ? taskForm.tags.split(",").map(t => t.trim()) : undefined,
           dueDate: taskForm.dueDate ? new Date(taskForm.dueDate).getTime() : undefined
         });
-        toast("Task updated successfully!");
+        toast.success("Task updated successfully!");
       } else {
         // Create new task
         await createTask({
@@ -100,7 +111,7 @@ function MyListContent() {
           tags: taskForm.tags ? taskForm.tags.split(",").map(t => t.trim()) : undefined,
           dueDate: taskForm.dueDate ? new Date(taskForm.dueDate).getTime() : undefined
         });
-        toast("Task created successfully!");
+        toast.success("Task created successfully!");
       }
       
       setTaskForm({
@@ -114,7 +125,7 @@ function MyListContent() {
       setEditingTask(null);
       setIsCreateModalOpen(false);
     } catch (error) {
-      toast(editingTask ? "Failed to update task" : "Failed to create task");
+      toast.error(editingTask ? "Failed to update task" : "Failed to create task");
     }
   };
 
@@ -338,6 +349,7 @@ function MyListContent() {
                       type="datetime-local"
                       value={taskForm.dueDate}
                       onChange={(e) => setTaskForm({...taskForm, dueDate: e.target.value})}
+                      min={new Date().toISOString().slice(0, 16)} // Prevent past dates
                       className="bg-gray-700 border-gray-500 text-white focus:border-red-500 focus:ring-red-500 text-base h-12"
                     />
                   </div>

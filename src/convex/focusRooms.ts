@@ -38,7 +38,7 @@ export const createFocusRoom = mutation({
 });
 
 // Get all public focus rooms
-export const getPublicFocusRooms = query({
+export const getPublicRooms = query({
   args: {},
   handler: async (ctx) => {
     const rooms = await ctx.db
@@ -47,23 +47,12 @@ export const getPublicFocusRooms = query({
       .filter((q) => q.eq(q.field("isActive"), true))
       .collect();
 
-    // Get creator info for each room
-    const roomsWithCreators = await Promise.all(
-      rooms.map(async (room) => {
-        const creator = await ctx.db.get(room.createdBy);
-        return {
-          ...room,
-          creatorName: creator?.name || "Unknown",
-        };
-      })
-    );
-
-    return roomsWithCreators;
+    return rooms.sort((a, b) => b._creationTime - a._creationTime);
   },
 });
 
 // Get user's created rooms
-export const getUserFocusRooms = query({
+export const getUserRooms = query({
   args: {},
   handler: async (ctx) => {
     const user = await getCurrentUser(ctx);
@@ -76,16 +65,14 @@ export const getUserFocusRooms = query({
       .withIndex("by_creator", (q) => q.eq("createdBy", user._id))
       .collect();
 
-    return rooms;
+    return rooms.sort((a, b) => b._creationTime - a._creationTime);
   },
 });
 
 // Join a focus room
-export const joinFocusRoom = mutation({
+export const joinRoom = mutation({
   args: {
     roomId: v.id("focusRooms"),
-    status: v.optional(v.string()),
-    currentEmoji: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
     const user = await getCurrentUser(ctx);
@@ -98,43 +85,43 @@ export const joinFocusRoom = mutation({
       throw new Error("Room not found");
     }
 
-    if (!room.isActive) {
-      throw new Error("Room is not active");
-    }
-
-    if (room.currentParticipants >= (room.maxParticipants || 10)) {
-      throw new Error("Room is full");
-    }
-
     // Check if user is already in the room
     const existingParticipant = await ctx.db
       .query("focusRoomParticipants")
-      .withIndex("by_room", (q) => q.eq("roomId", args.roomId))
-      .filter((q) => 
-        q.and(
-          q.eq(q.field("userId"), user._id),
-          q.eq(q.field("isActive"), true)
-        )
+      .withIndex("by_room_active", (q) => 
+        q.eq("roomId", args.roomId).eq("isActive", true)
       )
+      .filter((q) => q.eq(q.field("userId"), user._id))
       .first();
 
     if (existingParticipant) {
       throw new Error("Already in this room");
     }
 
-    // Add participant
+    // Check room capacity
+    const activeParticipants = await ctx.db
+      .query("focusRoomParticipants")
+      .withIndex("by_room_active", (q) => 
+        q.eq("roomId", args.roomId).eq("isActive", true)
+      )
+      .collect();
+
+    if (room.maxParticipants && activeParticipants.length >= room.maxParticipants) {
+      throw new Error("Room is full");
+    }
+
+    // Add user to room
     await ctx.db.insert("focusRoomParticipants", {
       roomId: args.roomId,
       userId: user._id,
       joinedAt: Date.now(),
       isActive: true,
-      status: args.status || "focusing",
-      currentEmoji: args.currentEmoji,
+      status: "focusing",
     });
 
     // Update room participant count
     await ctx.db.patch(args.roomId, {
-      currentParticipants: room.currentParticipants + 1,
+      currentParticipants: activeParticipants.length + 1,
     });
 
     return args.roomId;
@@ -142,7 +129,7 @@ export const joinFocusRoom = mutation({
 });
 
 // Leave a focus room
-export const leaveFocusRoom = mutation({
+export const leaveRoom = mutation({
   args: {
     roomId: v.id("focusRooms"),
   },
@@ -154,13 +141,10 @@ export const leaveFocusRoom = mutation({
 
     const participant = await ctx.db
       .query("focusRoomParticipants")
-      .withIndex("by_room", (q) => q.eq("roomId", args.roomId))
-      .filter((q) => 
-        q.and(
-          q.eq(q.field("userId"), user._id),
-          q.eq(q.field("isActive"), true)
-        )
+      .withIndex("by_room_active", (q) => 
+        q.eq("roomId", args.roomId).eq("isActive", true)
       )
+      .filter((q) => q.eq(q.field("userId"), user._id))
       .first();
 
     if (!participant) {
@@ -174,12 +158,16 @@ export const leaveFocusRoom = mutation({
     });
 
     // Update room participant count
-    const room = await ctx.db.get(args.roomId);
-    if (room) {
-      await ctx.db.patch(args.roomId, {
-        currentParticipants: Math.max(0, room.currentParticipants - 1),
-      });
-    }
+    const activeParticipants = await ctx.db
+      .query("focusRoomParticipants")
+      .withIndex("by_room_active", (q) => 
+        q.eq("roomId", args.roomId).eq("isActive", true)
+      )
+      .collect();
+
+    await ctx.db.patch(args.roomId, {
+      currentParticipants: activeParticipants.length,
+    });
 
     return args.roomId;
   },
@@ -198,14 +186,13 @@ export const getRoomParticipants = query({
       )
       .collect();
 
-    // Get user info for each participant
+    // Get user details for each participant
     const participantsWithUsers = await Promise.all(
       participants.map(async (participant) => {
         const user = await ctx.db.get(participant.userId);
         return {
           ...participant,
-          userName: user?.name || "Unknown",
-          userImage: user?.image,
+          user: user ? { name: user.name, email: user.email } : null,
         };
       })
     );
