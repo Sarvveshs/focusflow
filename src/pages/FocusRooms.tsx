@@ -26,7 +26,7 @@ import {
   Smile
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { UserButton } from "@/components/auth/UserButton";
 import { useState } from "react";
@@ -59,7 +59,7 @@ function FocusRoomsContent() {
   const { user } = useAuth();
   const navigate = useNavigate();
   
-  const [selectedTask, setSelectedTask] = useState<string>("");
+  const [selectedTask, setSelectedTask] = useState<any>(null);
   const [timeInvested, setTimeInvested] = useState<number>(0);
   const [handoffNotes, setHandoffNotes] = useState<string>("");
   const [selectedRoomId, setSelectedRoomId] = useState<string>("");
@@ -76,7 +76,7 @@ function FocusRoomsContent() {
   const publicRooms = useQuery(api.focusRooms.getPublicRooms);
   const userRooms = useQuery(api.focusRooms.getUserRooms);
   const userTasks = useQuery(api.tasks.getUserTasks, {});
-  const sharedTasks = useQuery(api.taskHandoff.getRoomSharedTasks, 
+  const sharedTasks = useQuery(api.focusRooms.getSharedTasks, 
     selectedRoomId ? { roomId: selectedRoomId as any } : "skip"
   );
   
@@ -84,29 +84,32 @@ function FocusRoomsContent() {
   const joinRoom = useMutation(api.focusRooms.joinRoom);
   const leaveRoom = useMutation(api.focusRooms.leaveRoom);
   const donateTask = useMutation(api.taskHandoff.donateTask);
-  const claimTask = useMutation(api.taskHandoff.claimSharedTask);
+  const claimTask = useMutation(api.focusRooms.claimTask);
 
   const handleCreateRoom = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
       await createRoom({
-        name: roomForm.name,
-        description: roomForm.description,
-        sessionType: roomForm.sessionType,
-        sessionDuration: roomForm.sessionDuration,
-        maxParticipants: roomForm.maxParticipants,
-        isPublic: roomForm.isPublic
+        name: createRoomForm.name,
+        description: createRoomForm.description,
+        isPublic: createRoomForm.isPublic,
+        maxParticipants: createRoomForm.maxParticipants,
+        sessionType: createRoomForm.sessionType,
+        sessionDuration: createRoomForm.sessionDuration,
+        tags: createRoomForm.tags ? createRoomForm.tags.split(",").map(t => t.trim()) : undefined
       });
-      toast.success("Focus room created successfully!");
-      setIsCreateModalOpen(false);
-      setRoomForm({
+      
+      setCreateRoomForm({
         name: "",
         description: "",
+        isPublic: true,
+        maxParticipants: 10,
         sessionType: "pomodoro",
         sessionDuration: 25,
-        maxParticipants: 10,
-        isPublic: true
+        tags: ""
       });
+      
+      toast.success("Focus room created successfully!");
     } catch (error) {
       toast.error("Failed to create focus room");
     }
@@ -117,7 +120,7 @@ function FocusRoomsContent() {
       await joinRoom({ roomId: roomId as any });
       toast.success("Joined focus room!");
     } catch (error) {
-      toast.error("Failed to join room");
+      toast.error("Failed to join focus room");
     }
   };
 
@@ -126,24 +129,28 @@ function FocusRoomsContent() {
       await leaveRoom({ roomId: roomId as any });
       toast.success("Left focus room");
     } catch (error) {
-      toast.error("Failed to leave room");
+      toast.error("Failed to leave focus room");
     }
   };
 
   const handleDonateTask = async () => {
-    if (!selectedTask) return;
+    if (!selectedTask || !selectedRoomId) {
+      toast.error("Please select a task and room");
+      return;
+    }
     
     try {
       await donateTask({
         taskId: selectedTask._id,
-        roomId: "general" as any, // You might want to select a specific room
+        roomId: selectedRoomId as any,
         timeInvested,
         notes: handoffNotes
       });
-      toast.success("Task donated to shared pool!");
+      
       setSelectedTask(null);
       setTimeInvested(0);
       setHandoffNotes("");
+      toast.success("Task donated successfully!");
     } catch (error) {
       toast.error("Failed to donate task");
     }
@@ -179,7 +186,7 @@ function FocusRoomsContent() {
               <Link to="/my-list" className="text-muted-foreground hover:text-foreground transition-colors">
                 My List
               </Link>
-              <Link to="/focus-rooms" className="bg-red-600 text-white px-3 py-2 rounded-md">
+              <Link to="/focus-rooms" className="bg-red-600 text-white px-4 py-2 rounded-lg">
                 Focus Rooms
               </Link>
               <Link to="/analytics" className="text-muted-foreground hover:text-foreground transition-colors">
@@ -190,12 +197,12 @@ function FocusRoomsContent() {
               </Link>
             </nav>
           </div>
-          <UserButton size={8} />
+          <UserButton size={10} />
         </div>
       </motion.header>
 
       {/* Main Content */}
-      <main className="pt-20 px-4 sm:px-6 pb-6">
+      <main className="pt-24 px-4 sm:px-6 pb-6">
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
@@ -203,86 +210,67 @@ function FocusRoomsContent() {
           className="max-w-7xl mx-auto space-y-8"
         >
           {/* Header Section */}
-          <div className="flex flex-col space-y-4 sm:flex-row sm:items-center sm:justify-between sm:space-y-0 mb-8">
-            <div>
-              <h1 className="text-3xl sm:text-4xl font-bold mb-2">Focus Rooms</h1>
-              <p className="text-muted-foreground">Join collaborative focus sessions</p>
-            </div>
-            
-            <Dialog open={isCreateModalOpen} onOpenChange={setIsCreateModalOpen}>
-              <DialogTrigger asChild>
-                <Button className="bg-red-600 hover:bg-red-700 text-white">
-                  <Plus className="w-4 h-4 mr-2" />
-                  Create Room
-                </Button>
-              </DialogTrigger>
-              <DialogContent className="max-w-md">
-                <DialogHeader>
-                  <DialogTitle>Create Focus Room</DialogTitle>
-                </DialogHeader>
-                <form onSubmit={handleCreateRoom} className="space-y-4">
+          <div className="mb-8">
+            <h1 className="text-3xl sm:text-5xl font-bold mb-3">Focus Rooms</h1>
+            <p className="text-muted-foreground text-lg">Join collaborative focus sessions</p>
+          </div>
+
+          {/* Create Room Section */}
+          <Card>
+            <CardHeader>
+              <CardTitle>Create New Focus Room</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <form onSubmit={handleCreateRoom} className="space-y-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
-                    <Label htmlFor="name">Room Name</Label>
+                    <Label htmlFor="roomName">Room Name</Label>
                     <Input
-                      id="name"
-                      value={roomForm.name}
-                      onChange={(e) => setRoomForm({...roomForm, name: e.target.value})}
-                      placeholder="Enter room name..."
+                      id="roomName"
+                      value={createRoomForm.name}
+                      onChange={(e) => setCreateRoomForm({...createRoomForm, name: e.target.value})}
+                      placeholder="Enter room name"
                       required
                     />
                   </div>
-                  
                   <div>
-                    <Label htmlFor="description">Description</Label>
-                    <Textarea
-                      id="description"
-                      value={roomForm.description}
-                      onChange={(e) => setRoomForm({...roomForm, description: e.target.value})}
-                      placeholder="Room description..."
+                    <Label htmlFor="sessionDuration">Duration (minutes)</Label>
+                    <Input
+                      id="sessionDuration"
+                      type="number"
+                      value={createRoomForm.sessionDuration}
+                      onChange={(e) => setCreateRoomForm({...createRoomForm, sessionDuration: parseInt(e.target.value)})}
+                      placeholder="25"
                     />
                   </div>
+                </div>
+                
+                <div>
+                  <Label htmlFor="description">Description</Label>
+                  <Textarea
+                    id="description"
+                    value={createRoomForm.description}
+                    onChange={(e) => setCreateRoomForm({...createRoomForm, description: e.target.value})}
+                    placeholder="Room description..."
+                  />
+                </div>
 
-                  <div className="grid grid-cols-2 gap-4">
-                    <div>
-                      <Label htmlFor="sessionType">Session Type</Label>
-                      <Select value={roomForm.sessionType} onValueChange={(value: any) => setRoomForm({...roomForm, sessionType: value})}>
-                        <SelectTrigger>
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="pomodoro">Pomodoro</SelectItem>
-                          <SelectItem value="deep_work">Deep Work</SelectItem>
-                          <SelectItem value="break">Break</SelectItem>
-                          <SelectItem value="custom">Custom</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
+                <div className="flex items-center space-x-2">
+                  <Switch
+                    id="isPublic"
+                    checked={createRoomForm.isPublic}
+                    onCheckedChange={(checked) => setCreateRoomForm({...createRoomForm, isPublic: checked})}
+                  />
+                  <Label htmlFor="isPublic">Public Room</Label>
+                </div>
 
-                    <div>
-                      <Label htmlFor="duration">Duration (min)</Label>
-                      <Input
-                        id="duration"
-                        type="number"
-                        value={roomForm.sessionDuration}
-                        onChange={(e) => setRoomForm({...roomForm, sessionDuration: parseInt(e.target.value)})}
-                        min="1"
-                        max="180"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="flex justify-end space-x-3">
-                    <Button type="button" variant="outline" onClick={() => setIsCreateModalOpen(false)}>
-                      Cancel
-                    </Button>
-                    <Button type="submit" className="bg-red-600 hover:bg-red-700">
-                      Create Room
-                    </Button>
-                  </div>
-                </form>
-              </DialogContent>
-            </Dialog>
-          </div>
+                <Button type="submit" className="bg-red-600 hover:bg-red-700">
+                  <Plus className="w-4 h-4 mr-2" />
+                  Create Room
+                </Button>
+              </form>
+            </CardContent>
+          </Card>
 
           {/* Public Rooms */}
           <div>
@@ -294,15 +282,13 @@ function FocusRoomsContent() {
                   whileHover={{ scale: 1.02 }}
                   className="bg-card rounded-xl p-6 border hover:shadow-md transition-all"
                 >
-                  <div className="flex items-start justify-between mb-3">
+                  <div className="flex items-start justify-between mb-4">
                     <h3 className="font-semibold text-lg">{room.name}</h3>
                     <Badge variant="secondary">{room.sessionType}</Badge>
                   </div>
                   
                   {room.description && (
-                    <p className="text-muted-foreground text-sm mb-4">
-                      {room.description}
-                    </p>
+                    <p className="text-muted-foreground text-sm mb-4">{room.description}</p>
                   )}
                   
                   <div className="flex items-center justify-between text-sm text-muted-foreground mb-4">
@@ -312,10 +298,10 @@ function FocusRoomsContent() {
                     </div>
                     <div className="flex items-center space-x-1">
                       <Users className="w-4 h-4" />
-                      <span>{room.currentParticipants} participants</span>
+                      <span>{room.currentParticipants}/{room.maxParticipants || "∞"}</span>
                     </div>
                   </div>
-                  
+
                   <Button 
                     className="w-full bg-red-600 hover:bg-red-700"
                     onClick={() => handleJoinRoom(room._id)}
@@ -327,48 +313,53 @@ function FocusRoomsContent() {
             </div>
           </div>
 
-          {/* Shared Tasks Pool */}
-          {sharedTasks && sharedTasks.length > 0 && (
+          {/* User's Rooms */}
+          {userRooms && userRooms.length > 0 && (
             <div>
-              <h2 className="text-2xl font-bold mb-6">Shared Tasks Pool</h2>
+              <h2 className="text-2xl font-bold mb-6">Your Focus Rooms</h2>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                {sharedTasks.map((sharedTask) => (
+                {userRooms.map((room) => (
                   <motion.div
-                    key={sharedTask._id}
+                    key={room._id}
                     whileHover={{ scale: 1.02 }}
                     className="bg-card rounded-xl p-6 border hover:shadow-md transition-all"
                   >
-                    <div className="flex items-start justify-between mb-3">
-                      <h3 className="font-semibold text-lg">{sharedTask.title}</h3>
-                      <Badge variant="outline">{sharedTask.priority}</Badge>
+                    <div className="flex items-start justify-between mb-4">
+                      <h3 className="font-semibold text-lg">{room.name}</h3>
+                      <Badge variant="default">Owner</Badge>
                     </div>
                     
-                    {sharedTask.description && (
-                      <p className="text-muted-foreground text-sm mb-4">
-                        {sharedTask.description}
-                      </p>
+                    {room.description && (
+                      <p className="text-muted-foreground text-sm mb-4">{room.description}</p>
                     )}
                     
-                    <div className="text-sm text-muted-foreground mb-4">
-                      <p>Time invested: {sharedTask.timeInvested}m</p>
-                      {sharedTask.estimatedTimeRemaining && (
-                        <p>Est. remaining: {sharedTask.estimatedTimeRemaining}m</p>
-                      )}
-                    </div>
-                    
-                    {sharedTask.notes && (
-                      <div className="bg-muted/50 rounded p-3 mb-4">
-                        <p className="text-sm">{sharedTask.notes}</p>
+                    <div className="flex items-center justify-between text-sm text-muted-foreground mb-4">
+                      <div className="flex items-center space-x-1">
+                        <Clock className="w-4 h-4" />
+                        <span>{room.sessionDuration}m</span>
                       </div>
-                    )}
-                    
-                    <Button 
-                      className="w-full bg-green-600 hover:bg-green-700"
-                      onClick={() => handleClaimTask(sharedTask._id)}
-                      disabled={!sharedTask.isActive}
-                    >
-                      {sharedTask.isActive ? "Claim Task" : "Already Claimed"}
-                    </Button>
+                      <div className="flex items-center space-x-1">
+                        <Users className="w-4 h-4" />
+                        <span>{room.currentParticipants}/{room.maxParticipants || "∞"}</span>
+                      </div>
+                    </div>
+
+                    <div className="flex space-x-2">
+                      <Button 
+                        variant="outline"
+                        className="flex-1"
+                        onClick={() => setSelectedRoomId(room._id)}
+                      >
+                        Manage
+                      </Button>
+                      <Button 
+                        variant="destructive"
+                        size="sm"
+                        onClick={() => handleLeaveRoom(room._id)}
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </Button>
+                    </div>
                   </motion.div>
                 ))}
               </div>
@@ -376,66 +367,110 @@ function FocusRoomsContent() {
           )}
 
           {/* Task Handoff Section */}
-          <div>
-            <h2 className="text-2xl font-bold mb-6">Donate a Task</h2>
+          {selectedRoomId && (
             <Card>
-              <CardContent className="p-6">
-                <div className="space-y-4">
-                  <div>
-                    <Label htmlFor="task-select">Select Task to Donate</Label>
-                    <Select onValueChange={(value) => {
-                      const task = userTasks?.find(t => t._id === value);
-                      setSelectedTask(task);
-                    }}>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Choose a task..." />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {userTasks?.map((task) => (
-                          <SelectItem key={task._id} value={task._id}>
-                            {task.title}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+              <CardHeader>
+                <CardTitle>Task Handoff</CardTitle>
+                <CardDescription>Donate or claim tasks in this room</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-6">
+                {/* Donate Task */}
+                <div>
+                  <h3 className="font-semibold mb-4">Donate a Task</h3>
+                  <div className="space-y-4">
+                    <div>
+                      <Label>Select Task</Label>
+                      <Select onValueChange={(value) => {
+                        const task = userTasks?.find(t => t._id === value);
+                        setSelectedTask(task);
+                      }}>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Choose a task to donate" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {userTasks?.map((task) => (
+                            <SelectItem key={task._id} value={task._id}>
+                              {task.title}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+
+                    <div>
+                      <Label htmlFor="timeInvested">Time Invested (minutes)</Label>
+                      <Input
+                        id="timeInvested"
+                        type="number"
+                        value={timeInvested}
+                        onChange={(e) => setTimeInvested(parseInt(e.target.value))}
+                        placeholder="0"
+                      />
+                    </div>
+
+                    <div>
+                      <Label htmlFor="handoffNotes">Notes for Next Person</Label>
+                      <Textarea
+                        id="handoffNotes"
+                        value={handoffNotes}
+                        onChange={(e) => setHandoffNotes(e.target.value)}
+                        placeholder="Any notes or context..."
+                      />
+                    </div>
+
+                    <Button 
+                      onClick={handleDonateTask}
+                      disabled={!selectedTask}
+                      className="bg-red-600 hover:bg-red-700"
+                    >
+                      Donate Task
+                    </Button>
                   </div>
-
-                  {selectedTask && (
-                    <>
-                      <div>
-                        <Label htmlFor="time-invested">Time Already Invested (minutes)</Label>
-                        <Input
-                          id="time-invested"
-                          type="number"
-                          value={timeInvested}
-                          onChange={(e) => setTimeInvested(parseInt(e.target.value) || 0)}
-                          min="0"
-                          placeholder="0"
-                        />
-                      </div>
-
-                      <div>
-                        <Label htmlFor="handoff-notes">Notes for Next Person</Label>
-                        <Textarea
-                          id="handoff-notes"
-                          value={handoffNotes}
-                          onChange={(e) => setHandoffNotes(e.target.value)}
-                          placeholder="Share context, progress, or tips..."
-                        />
-                      </div>
-
-                      <Button 
-                        onClick={handleDonateTask}
-                        className="bg-blue-600 hover:bg-blue-700"
-                      >
-                        Donate Task to Pool
-                      </Button>
-                    </>
-                  )}
                 </div>
+
+                {/* Available Tasks */}
+                {sharedTasks && sharedTasks.length > 0 && (
+                  <div>
+                    <h3 className="font-semibold mb-4">Available Tasks to Claim</h3>
+                    <div className="space-y-4">
+                      {sharedTasks.map((sharedTask: any) => (
+                        <Card key={sharedTask._id}>
+                          <CardContent className="p-4">
+                            <div className="flex items-start justify-between">
+                              <div className="flex-1">
+                                <h4 className="font-semibold">{sharedTask.title}</h4>
+                                {sharedTask.description && (
+                                  <p className="text-muted-foreground text-sm mt-1">
+                                    {sharedTask.description}
+                                  </p>
+                                )}
+                                <div className="flex items-center space-x-4 mt-2 text-sm text-muted-foreground">
+                                  <span>Time invested: {sharedTask.timeInvested}m</span>
+                                  <Badge variant="outline">{sharedTask.priority}</Badge>
+                                </div>
+                                {sharedTask.notes && (
+                                  <p className="text-sm mt-2 p-2 bg-muted rounded">
+                                    <strong>Notes:</strong> {sharedTask.notes}
+                                  </p>
+                                )}
+                              </div>
+                              <Button 
+                                size="sm"
+                                onClick={() => handleClaimTask(sharedTask._id)}
+                                className="bg-green-600 hover:bg-green-700"
+                              >
+                                Claim
+                              </Button>
+                            </div>
+                          </CardContent>
+                        </Card>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </CardContent>
             </Card>
-          </div>
+          )}
         </motion.div>
       </main>
     </div>
