@@ -197,7 +197,7 @@ function MyListContent() {
       case "high": return "bg-orange-500";
       case "medium": return "bg-yellow-500";
       case "low": return "bg-green-500";
-      default: return "bg-gray-500";
+      default: return "bg-muted-foreground";
     }
   };
 
@@ -268,32 +268,32 @@ function MyListContent() {
           {/* Filters - Mobile Optimized */}
           <div className="flex flex-wrap gap-3 sm:gap-4 mb-6 sm:mb-8">
             <div className="flex items-center space-x-2">
-              <Filter className="w-4 h-4 text-gray-200" />
-              <span className="text-sm text-gray-200 font-medium">Filter:</span>
+              <Filter className="w-4 h-4 text-muted-foreground" />
+              <span className="text-sm text-muted-foreground font-medium">Filter:</span>
             </div>
             
             <Select value={filterStatus} onValueChange={setFilterStatus}>
-              <SelectTrigger className="w-32 sm:w-36 bg-gray-800 border-gray-600 text-white text-sm h-10">
+              <SelectTrigger className="w-32 sm:w-36 bg-background border-border text-foreground text-sm h-10">
                 <SelectValue />
               </SelectTrigger>
-              <SelectContent className="bg-gray-800 border-gray-600">
-                <SelectItem value="all" className="text-white hover:bg-gray-700">All Status</SelectItem>
-                <SelectItem value="todo" className="text-white hover:bg-gray-700">To Do</SelectItem>
-                <SelectItem value="in_progress" className="text-white hover:bg-gray-700">In Progress</SelectItem>
-                <SelectItem value="completed" className="text-white hover:bg-gray-700">Completed</SelectItem>
+              <SelectContent className="bg-popover border-border">
+                <SelectItem value="all" className="text-popover-foreground hover:bg-accent">All Status</SelectItem>
+                <SelectItem value="todo" className="text-popover-foreground hover:bg-accent">To Do</SelectItem>
+                <SelectItem value="in_progress" className="text-popover-foreground hover:bg-accent">In Progress</SelectItem>
+                <SelectItem value="completed" className="text-popover-foreground hover:bg-accent">Completed</SelectItem>
               </SelectContent>
             </Select>
 
             <Select value={filterPriority} onValueChange={setFilterPriority}>
-              <SelectTrigger className="w-32 sm:w-36 bg-gray-800 border-gray-600 text-white text-sm h-10">
+              <SelectTrigger className="w-32 sm:w-36 bg-background border-border text-foreground text-sm h-10">
                 <SelectValue />
               </SelectTrigger>
-              <SelectContent className="bg-gray-800 border-gray-600">
-                <SelectItem value="all" className="text-white hover:bg-gray-700">All Priority</SelectItem>
-                <SelectItem value="urgent" className="text-white hover:bg-gray-700">Urgent</SelectItem>
-                <SelectItem value="high" className="text-white hover:bg-gray-700">High</SelectItem>
-                <SelectItem value="medium" className="text-white hover:bg-gray-700">Medium</SelectItem>
-                <SelectItem value="low" className="text-white hover:bg-gray-700">Low</SelectItem>
+              <SelectContent className="bg-popover border-border">
+                <SelectItem value="all" className="text-popover-foreground hover:bg-accent">All Priority</SelectItem>
+                <SelectItem value="urgent" className="text-popover-foreground hover:bg-accent">Urgent</SelectItem>
+                <SelectItem value="high" className="text-popover-foreground hover:bg-accent">High</SelectItem>
+                <SelectItem value="medium" className="text-popover-foreground hover:bg-accent">Medium</SelectItem>
+                <SelectItem value="low" className="text-popover-foreground hover:bg-accent">Low</SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -306,21 +306,21 @@ function MyListContent() {
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 whileHover={{ scale: 1.02 }}
-                className="bg-gray-800 rounded-lg border border-gray-600 hover:border-gray-500 transition-all"
+                className="bg-card rounded-lg border border-border hover:border-muted-foreground transition-all"
               >
                 <Card className="bg-transparent border-none">
                   <CardContent className="p-4 sm:p-6">
                     <div className="flex items-start justify-between mb-3">
                       <div className="flex-1 min-w-0">
-                        <h3 className="font-semibold mb-2 text-white text-base sm:text-lg truncate">
+                        <h3 className="font-semibold mb-2 text-foreground text-base sm:text-lg truncate">
                           {task.title}
                         </h3>
                         <div className="flex items-center space-x-2 mb-2">
                           <div className={`w-3 h-3 rounded-full ${getPriorityColor(task.priority)}`}></div>
-                          <Badge variant="outline" className="text-xs border-gray-500 text-gray-200 bg-gray-700">
+                          <Badge variant="outline" className="text-xs border-border text-muted-foreground bg-muted">
                             {task.priority}
                           </Badge>
-                          <Badge variant="outline" className="text-xs border-gray-500 text-gray-200 bg-gray-700">
+                          <Badge variant="outline" className="text-xs border-border text-muted-foreground bg-muted">
                             {task.status.replace('_', ' ')}
                           </Badge>
                         </div>
@@ -330,19 +330,19 @@ function MyListContent() {
                         variant="ghost"
                         size="sm"
                         onClick={() => handleTogglePin(task._id, task.isPinned || false)}
-                        className="flex-shrink-0 ml-2 h-10 w-10"
+                        className="flex-shrink-0 ml-2 h-10 w-10 hover:bg-muted"
                       >
-                        <Star className={`w-4 h-4 ${task.isPinned ? 'text-yellow-400 fill-current' : 'text-gray-300'}`} />
+                        <Star className={`w-4 h-4 ${task.isPinned ? 'text-yellow-500 fill-current' : 'text-muted-foreground'}`} />
                       </Button>
                     </div>
 
                     {task.description && (
-                      <p className="text-gray-200 text-sm sm:text-base mb-4 line-clamp-2">
+                      <p className="text-muted-foreground text-sm sm:text-base mb-4 line-clamp-2">
                         {task.description}
                       </p>
                     )}
 
-                    <div className="flex items-center justify-between text-sm text-gray-300 mb-4">
+                    <div className="flex items-center justify-between text-sm text-muted-foreground mb-4">
                       {task.estimatedTime && (
                         <div className="flex items-center space-x-1">
                           <Clock className="w-4 h-4" />
@@ -361,12 +361,12 @@ function MyListContent() {
                     {task.tags && task.tags.length > 0 && (
                       <div className="flex flex-wrap gap-1 mb-4">
                         {task.tags.slice(0, 2).map((tag, index) => (
-                          <Badge key={index} variant="secondary" className="text-xs bg-gray-700 text-gray-200 border-gray-600">
+                          <Badge key={index} variant="secondary" className="text-xs bg-secondary text-secondary-foreground border-border">
                             {tag}
                           </Badge>
                         ))}
                         {task.tags.length > 2 && (
-                          <Badge variant="secondary" className="text-xs bg-gray-700 text-gray-200 border-gray-600">
+                          <Badge variant="secondary" className="text-xs bg-secondary text-secondary-foreground border-border">
                             +{task.tags.length - 2}
                           </Badge>
                         )}
@@ -381,21 +381,21 @@ function MyListContent() {
                           variant="ghost"
                           onClick={() => handleGetAISuggestion(task)}
                           disabled={loadingSuggestions[task._id]}
-                          className="h-10 w-10"
+                          className="h-10 w-10 hover:bg-muted"
                         >
                           {loadingSuggestions[task._id] ? (
                             <Loader2 className="w-4 h-4 animate-spin" />
                           ) : (
-                            <Brain className="w-4 h-4 text-blue-400" />
+                            <Brain className="w-4 h-4 text-blue-500" />
                           )}
                         </Button>
                         <Button
                           size="sm"
                           variant="ghost"
                           onClick={() => handleToggleComplete(task._id, task.status)}
-                          className="h-10 w-10"
+                          className="h-10 w-10 hover:bg-muted"
                         >
-                          <CheckCircle className={`w-4 h-4 ${task.status === 'completed' ? 'text-green-400' : 'text-gray-300'}`} />
+                          <CheckCircle className={`w-4 h-4 ${task.status === 'completed' ? 'text-green-500' : 'text-muted-foreground'}`} />
                         </Button>
                       </div>
                       
@@ -415,15 +415,15 @@ function MyListContent() {
                             });
                             setIsCreateModalOpen(true);
                           }}
-                          className="h-10 w-10"
+                          className="h-10 w-10 hover:bg-muted"
                         >
-                          <Edit className="w-4 h-4 text-gray-300" />
+                          <Edit className="w-4 h-4 text-muted-foreground" />
                         </Button>
                         <Button
                           size="sm"
                           variant="ghost"
                           onClick={() => handleDeleteTask(task._id)}
-                          className="h-10 w-10 text-red-400 hover:text-red-300"
+                          className="h-10 w-10 text-destructive hover:bg-destructive/10"
                         >
                           <Trash2 className="w-4 h-4" />
                         </Button>
@@ -434,15 +434,15 @@ function MyListContent() {
                       <motion.div
                         initial={{ opacity: 0, height: 0 }}
                         animate={{ opacity: 1, height: "auto" }}
-                        className="mt-4 p-3 bg-blue-900/30 rounded-lg border border-blue-700/50"
+                        className="mt-4 p-3 bg-blue-50 dark:bg-blue-950/30 rounded-lg border border-blue-200 dark:border-blue-800"
                       >
                         <div className="flex items-start space-x-2">
-                          <Brain className="w-4 h-4 text-blue-400 mt-0.5 flex-shrink-0" />
+                          <Brain className="w-4 h-4 text-blue-500 mt-0.5 flex-shrink-0" />
                           <div>
-                            <p className="text-sm font-medium text-blue-300 mb-1">
+                            <p className="text-sm font-medium text-blue-700 dark:text-blue-300 mb-1">
                               AI Suggestion
                             </p>
-                            <p className="text-sm text-blue-200">
+                            <p className="text-sm text-blue-600 dark:text-blue-200">
                               {aiSuggestions[task._id]}
                             </p>
                           </div>
@@ -458,10 +458,10 @@ function MyListContent() {
           {/* Empty State - Mobile Optimized */}
           {(!tasks || tasks.length === 0) && (
             <div className="text-center py-12 sm:py-20">
-              <h3 className="text-xl sm:text-2xl font-semibold mb-3 text-white">No tasks yet</h3>
-              <p className="text-gray-200 mb-6 text-base sm:text-lg">Create your first task to get started!</p>
+              <h3 className="text-xl sm:text-2xl font-semibold mb-3 text-foreground">No tasks yet</h3>
+              <p className="text-muted-foreground mb-6 text-base sm:text-lg">Create your first task to get started!</p>
               <Button 
-                className="bg-red-600 hover:bg-red-700 w-full sm:w-auto h-12 text-base font-medium"
+                className="bg-primary hover:bg-primary/90 text-primary-foreground w-full sm:w-auto h-12 text-base font-medium"
                 onClick={() => setIsCreateModalOpen(true)}
               >
                 <Plus className="w-5 h-5 mr-2" />

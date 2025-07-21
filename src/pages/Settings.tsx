@@ -138,15 +138,15 @@ function SettingsContent() {
           {/* Settings Sections */}
           <div className="space-y-6 sm:space-y-8">
             {/* Profile Settings */}
-            <Card className="bg-gray-800 border-gray-600">
+            <Card className="bg-card border-border">
               <CardHeader>
-                <CardTitle className="text-white text-lg sm:text-xl font-bold">Profile Settings</CardTitle>
-                <CardDescription className="text-gray-200">Update your personal information</CardDescription>
+                <CardTitle className="text-foreground text-lg sm:text-xl font-bold">Profile Settings</CardTitle>
+                <CardDescription className="text-muted-foreground">Update your personal information</CardDescription>
               </CardHeader>
               <CardContent className="p-4 sm:p-6">
                 <form onSubmit={handleUpdateProfile} className="space-y-4 sm:space-y-6">
                   <div>
-                    <Label htmlFor="name" className="text-white text-sm font-medium mb-2 block">
+                    <Label htmlFor="name" className="text-foreground text-sm font-medium mb-2 block">
                       Display Name
                     </Label>
                     <Input
@@ -154,13 +154,13 @@ function SettingsContent() {
                       value={profileForm.name}
                       onChange={(e) => setProfileForm({...profileForm, name: e.target.value})}
                       placeholder="Enter your name"
-                      className="bg-gray-700 border-gray-500 text-white placeholder-gray-300 focus:border-red-500 focus:ring-red-500 text-base h-12"
+                      className="bg-input border-border text-foreground placeholder-muted-foreground focus:border-ring focus:ring-ring text-base h-12"
                     />
                   </div>
                   
                   <Button 
                     type="submit"
-                    className="w-full sm:w-auto bg-red-600 hover:bg-red-700 text-white h-12 font-medium"
+                    className="w-full sm:w-auto bg-primary hover:bg-primary/90 text-primary-foreground h-12 font-medium"
                   >
                     Update Profile
                   </Button>
@@ -169,15 +169,15 @@ function SettingsContent() {
             </Card>
 
             {/* Focus Preferences */}
-            <Card className="bg-gray-800 border-gray-600">
+            <Card className="bg-card border-border">
               <CardHeader>
-                <CardTitle className="text-white text-lg sm:text-xl font-bold">Focus Preferences</CardTitle>
-                <CardDescription className="text-gray-200">Customize your focus session settings</CardDescription>
+                <CardTitle className="text-foreground text-lg sm:text-xl font-bold">Focus Preferences</CardTitle>
+                <CardDescription className="text-muted-foreground">Customize your focus session settings</CardDescription>
               </CardHeader>
               <CardContent className="p-4 sm:p-6 space-y-4 sm:space-y-6">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
                   <div>
-                    <Label htmlFor="pomodoroLength" className="text-white text-sm font-medium mb-2 block">
+                    <Label htmlFor="pomodoroLength" className="text-foreground text-sm font-medium mb-2 block">
                       Pomodoro Length (minutes)
                     </Label>
                     <Input
@@ -185,12 +185,12 @@ function SettingsContent() {
                       type="number"
                       value={preferencesForm.pomodoroLength}
                       onChange={(e) => setPreferencesForm({...preferencesForm, pomodoroLength: parseInt(e.target.value)})}
-                      className="bg-gray-700 border-gray-500 text-white focus:border-red-500 focus:ring-red-500 text-base h-12"
+                      className="bg-input border-border text-foreground focus:border-ring focus:ring-ring text-base h-12"
                     />
                   </div>
 
                   <div>
-                    <Label htmlFor="shortBreakLength" className="text-white text-sm font-medium mb-2 block">
+                    <Label htmlFor="shortBreakLength" className="text-foreground text-sm font-medium mb-2 block">
                       Short Break (minutes)
                     </Label>
                     <Input
@@ -198,12 +198,12 @@ function SettingsContent() {
                       type="number"
                       value={preferencesForm.shortBreakLength}
                       onChange={(e) => setPreferencesForm({...preferencesForm, shortBreakLength: parseInt(e.target.value)})}
-                      className="bg-gray-700 border-gray-500 text-white focus:border-red-500 focus:ring-red-500 text-base h-12"
+                      className="bg-input border-border text-foreground focus:border-ring focus:ring-ring text-base h-12"
                     />
                   </div>
 
                   <div>
-                    <Label htmlFor="longBreakLength" className="text-white text-sm font-medium mb-2 block">
+                    <Label htmlFor="longBreakLength" className="text-foreground text-sm font-medium mb-2 block">
                       Long Break (minutes)
                     </Label>
                     <Input
@@ -211,12 +211,12 @@ function SettingsContent() {
                       type="number"
                       value={preferencesForm.longBreakLength}
                       onChange={(e) => setPreferencesForm({...preferencesForm, longBreakLength: parseInt(e.target.value)})}
-                      className="bg-gray-700 border-gray-500 text-white focus:border-red-500 focus:ring-red-500 text-base h-12"
+                      className="bg-input border-border text-foreground focus:border-ring focus:ring-ring text-base h-12"
                     />
                   </div>
 
                   <div>
-                    <Label htmlFor="dailyGoal" className="text-white text-sm font-medium mb-2 block">
+                    <Label htmlFor="dailyGoal" className="text-foreground text-sm font-medium mb-2 block">
                       Daily Goal (minutes)
                     </Label>
                     <Input
@@ -224,17 +224,17 @@ function SettingsContent() {
                       type="number"
                       value={preferencesForm.dailyGoal}
                       onChange={(e) => setPreferencesForm({...preferencesForm, dailyGoal: parseInt(e.target.value)})}
-                      className="bg-gray-700 border-gray-500 text-white focus:border-red-500 focus:ring-red-500 text-base h-12"
+                      className="bg-input border-border text-foreground focus:border-ring focus:ring-ring text-base h-12"
                     />
                   </div>
                 </div>
 
                 <div className="flex items-center justify-between">
                   <div>
-                    <Label htmlFor="notifications" className="text-white text-sm font-medium">
+                    <Label htmlFor="notifications" className="text-foreground text-sm font-medium">
                       Enable Notifications
                     </Label>
-                    <p className="text-gray-300 text-xs mt-1">Get reminders for breaks and sessions</p>
+                    <p className="text-muted-foreground text-xs mt-1">Get reminders for breaks and sessions</p>
                   </div>
                   <Switch
                     id="notifications"
@@ -245,7 +245,7 @@ function SettingsContent() {
 
                 <Button 
                   onClick={handleUpdatePreferences}
-                  className="w-full sm:w-auto bg-red-600 hover:bg-red-700 text-white h-12 font-medium"
+                  className="w-full sm:w-auto bg-primary hover:bg-primary/90 text-primary-foreground h-12 font-medium"
                 >
                   Save Preferences
                 </Button>
@@ -253,17 +253,17 @@ function SettingsContent() {
             </Card>
 
             {/* Account Actions */}
-            <Card className="bg-gray-800 border-gray-600">
+            <Card className="bg-card border-border">
               <CardHeader>
-                <CardTitle className="text-white text-lg sm:text-xl font-bold">Account</CardTitle>
-                <CardDescription className="text-gray-200">Manage your account settings</CardDescription>
+                <CardTitle className="text-foreground text-lg sm:text-xl font-bold">Account</CardTitle>
+                <CardDescription className="text-muted-foreground">Manage your account settings</CardDescription>
               </CardHeader>
               <CardContent className="p-4 sm:p-6">
                 <div className="space-y-4">
                   <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between space-y-3 sm:space-y-0">
                     <div>
-                      <h3 className="text-white font-medium">Sign Out</h3>
-                      <p className="text-gray-300 text-sm">Sign out of your account</p>
+                      <h3 className="text-foreground font-medium">Sign Out</h3>
+                      <p className="text-muted-foreground text-sm">Sign out of your account</p>
                     </div>
                     <Button 
                       variant="outline" 
@@ -271,7 +271,7 @@ function SettingsContent() {
                         signOut();
                         toast.success("Signed out successfully");
                       }}
-                      className="w-full sm:w-auto border-gray-500 text-white hover:bg-gray-700 h-12"
+                      className="w-full sm:w-auto border-border text-foreground hover:bg-muted h-12"
                     >
                       Sign Out
                     </Button>
