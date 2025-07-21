@@ -25,6 +25,7 @@ import { UserButton } from "@/components/auth/UserButton";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { toast } from "sonner";
+import { VoiceTimer } from "@/components/VoiceTimer";
 
 function DashboardContent() {
   const { user } = useAuth();
@@ -67,10 +68,10 @@ function DashboardContent() {
   };
 
   return (
-    <div className="min-h-screen bg-black text-white">
+    <div className="min-h-screen bg-background text-foreground">
       {/* Enhanced Mobile Header */}
       <motion.header 
-        className="fixed top-0 left-0 right-0 z-50 bg-black/95 backdrop-blur-sm border-b border-gray-700"
+        className="fixed top-0 left-0 right-0 z-50 bg-background/95 backdrop-blur-sm border-b border-border"
         initial={{ opacity: 0, y: -20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.5 }}
@@ -89,7 +90,7 @@ function DashboardContent() {
                   className={`flex items-center space-x-2 px-4 py-2 rounded-lg transition-all font-medium ${
                     item.path === "/dashboard" 
                       ? "bg-red-600 text-white shadow-lg" 
-                      : "text-gray-300 hover:text-white hover:bg-gray-800"
+                      : "text-muted-foreground hover:text-foreground hover:bg-muted"
                   }`}
                 >
                   {item.icon}
@@ -100,7 +101,7 @@ function DashboardContent() {
           </div>
           
           <div className="flex items-center space-x-4">
-            <Button variant="ghost" size="icon" className="text-white hover:bg-gray-800">
+            <Button variant="ghost" size="icon" className="hover:bg-muted">
               <Search className="w-5 h-5" />
             </Button>
             <UserButton size={10} />
@@ -118,11 +119,19 @@ function DashboardContent() {
         >
           {/* Enhanced Welcome Section */}
           <div className="mb-8">
-            <h1 className="text-3xl sm:text-5xl font-bold mb-3 text-white">
+            <h1 className="text-3xl sm:text-5xl font-bold mb-3">
               Welcome back, {user?.name || "Productivity Hero"}!
             </h1>
-            <p className="text-gray-300 text-lg">Ready for another productive session?</p>
+            <p className="text-muted-foreground text-lg">Ready for another productive session?</p>
           </div>
+
+          {/* Voice Timer Section */}
+          <VoiceTimer 
+            onTimerComplete={() => {
+              toast.success("🎉 Focus session completed!");
+            }}
+            className="mb-8"
+          />
 
           {/* Active Session Card - Enhanced */}
           {activeSession && (
@@ -157,12 +166,12 @@ function DashboardContent() {
 
           {/* Enhanced Stats Cards */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
-            <Card className="bg-gray-900 border-gray-700 hover:border-gray-600 transition-all">
+            <Card className="hover:shadow-md transition-all">
               <CardContent className="p-4 sm:p-6">
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-gray-400 text-sm font-medium">Focus Time Today</p>
-                    <p className="text-2xl sm:text-3xl font-bold text-white">
+                    <p className="text-muted-foreground text-sm font-medium">Focus Time Today</p>
+                    <p className="text-2xl sm:text-3xl font-bold">
                       {todaysStats?.totalFocusTime || 0}m
                     </p>
                   </div>
@@ -171,12 +180,12 @@ function DashboardContent() {
               </CardContent>
             </Card>
 
-            <Card className="bg-gray-900 border-gray-700 hover:border-gray-600 transition-all">
+            <Card className="hover:shadow-md transition-all">
               <CardContent className="p-4 sm:p-6">
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-gray-400 text-sm font-medium">Sessions</p>
-                    <p className="text-2xl sm:text-3xl font-bold text-white">
+                    <p className="text-muted-foreground text-sm font-medium">Sessions</p>
+                    <p className="text-2xl sm:text-3xl font-bold">
                       {todaysStats?.totalSessions || 0}
                     </p>
                   </div>
@@ -185,12 +194,12 @@ function DashboardContent() {
               </CardContent>
             </Card>
 
-            <Card className="bg-gray-900 border-gray-700 hover:border-gray-600 transition-all">
+            <Card className="hover:shadow-md transition-all">
               <CardContent className="p-4 sm:p-6">
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-gray-400 text-sm font-medium">Streak</p>
-                    <p className="text-2xl sm:text-3xl font-bold text-white">
+                    <p className="text-muted-foreground text-sm font-medium">Streak</p>
+                    <p className="text-2xl sm:text-3xl font-bold">
                       {user?.currentStreak || 0} days
                     </p>
                   </div>
@@ -199,12 +208,12 @@ function DashboardContent() {
               </CardContent>
             </Card>
 
-            <Card className="bg-gray-900 border-gray-700 hover:border-gray-600 transition-all">
+            <Card className="hover:shadow-md transition-all">
               <CardContent className="p-4 sm:p-6">
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-gray-400 text-sm font-medium">Level</p>
-                    <p className="text-2xl sm:text-3xl font-bold text-white">
+                    <p className="text-muted-foreground text-sm font-medium">Level</p>
+                    <p className="text-2xl sm:text-3xl font-bold">
                       {user?.level || 1}
                     </p>
                   </div>
@@ -216,16 +225,16 @@ function DashboardContent() {
 
           {/* Enhanced Top Picks Section */}
           <div>
-            <h2 className="text-2xl sm:text-3xl font-bold mb-6 text-white">Top Picks for You Today</h2>
+            <h2 className="text-2xl sm:text-3xl font-bold mb-6">Top Picks for You Today</h2>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
               {priorityTasks?.slice(0, 6).map((task) => (
                 <motion.div
                   key={task._id}
                   whileHover={{ scale: 1.02 }}
-                  className="bg-gray-900 rounded-xl p-6 border border-gray-700 hover:border-gray-600 transition-all cursor-pointer shadow-lg"
+                  className="bg-card rounded-xl p-6 border hover:shadow-md transition-all cursor-pointer"
                 >
                   <div className="flex items-start justify-between mb-3">
-                    <h3 className="font-semibold text-white text-lg truncate">{task.title}</h3>
+                    <h3 className="font-semibold text-lg truncate">{task.title}</h3>
                     <Badge 
                       variant={
                         task.priority === "urgent" ? "destructive" :
@@ -238,12 +247,12 @@ function DashboardContent() {
                     </Badge>
                   </div>
                   {task.description && (
-                    <p className="text-gray-400 text-sm mb-4 line-clamp-2">
+                    <p className="text-muted-foreground text-sm mb-4 line-clamp-2">
                       {task.description}
                     </p>
                   )}
                   <div className="flex items-center justify-between">
-                    <div className="flex items-center space-x-2 text-sm text-gray-500">
+                    <div className="flex items-center space-x-2 text-sm text-muted-foreground">
                       {task.estimatedTime && (
                         <span className="font-medium">{task.estimatedTime}m</span>
                       )}
@@ -266,9 +275,9 @@ function DashboardContent() {
           {pinnedTasks && pinnedTasks.length > 0 && (
             <div>
               <div className="flex items-center justify-between mb-6">
-                <h2 className="text-2xl sm:text-3xl font-bold text-white">My List</h2>
+                <h2 className="text-2xl sm:text-3xl font-bold">My List</h2>
                 <Link to="/my-list">
-                  <Button variant="outline" size="sm" className="border-gray-600 text-gray-300 hover:bg-gray-800 hover:text-white">
+                  <Button variant="outline" size="sm" className="hover:bg-muted">
                     View All
                   </Button>
                 </Link>
@@ -278,20 +287,20 @@ function DashboardContent() {
                   <motion.div
                     key={task._id}
                     whileHover={{ scale: 1.05 }}
-                    className="flex-shrink-0 w-64 bg-gray-900 rounded-xl p-6 border border-gray-700 hover:border-gray-600 transition-all cursor-pointer shadow-lg"
+                    className="flex-shrink-0 w-64 bg-card rounded-xl p-6 border hover:shadow-md transition-all cursor-pointer"
                   >
-                    <h3 className="font-semibold mb-2 truncate text-white text-lg">{task.title}</h3>
-                    <p className="text-gray-400 text-sm mb-4 line-clamp-3">
+                    <h3 className="font-semibold mb-2 truncate text-lg">{task.title}</h3>
+                    <p className="text-muted-foreground text-sm mb-4 line-clamp-3">
                       {task.description || "No description"}
                     </p>
                     <div className="flex items-center justify-between">
-                      <Badge variant="outline" className="border-gray-600 text-gray-300">
+                      <Badge variant="outline">
                         {task.priority}
                       </Badge>
                       <Button 
                         size="sm" 
                         variant="ghost" 
-                        className="text-gray-400 hover:text-white hover:bg-gray-800"
+                        className="hover:bg-muted"
                         onClick={() => handleStartFocusSession(task._id)}
                       >
                         <Play className="w-3 h-3" />
@@ -314,7 +323,7 @@ function DashboardContent() {
             </Button>
             <Button 
               variant="outline" 
-              className="border-gray-600 text-gray-300 hover:bg-gray-800 hover:text-white h-14 text-lg font-medium"
+              className="hover:bg-muted h-14 text-lg font-medium"
               onClick={handleQuickFocus}
             >
               <Play className="w-5 h-5 mr-2" />
@@ -322,7 +331,7 @@ function DashboardContent() {
             </Button>
             <Button 
               variant="outline"
-              className="border-gray-600 text-gray-300 hover:bg-gray-800 hover:text-white h-14 text-lg font-medium"
+              className="hover:bg-muted h-14 text-lg font-medium"
               onClick={() => navigate("/focus-rooms")}
             >
               <Users className="w-5 h-5 mr-2" />
