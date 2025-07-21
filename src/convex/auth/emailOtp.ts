@@ -1,43 +1,33 @@
 "use node";
 
 import { Email } from "@convex-dev/auth/providers/Email";
+import axios from "axios";
+import { alphabet, generateRandomString } from "oslo/crypto";
 
-export default Email({
-  id: "resend-otp",
-  apiKey: "vlytothemoon2025",
-  from: "Prodflix <noreply@prodflix.com>",
-  maxAge: 60 * 10, // 10 minutes
-  sendVerificationRequest: async ({ identifier: email, url, provider }) => {
-    const code = url.split("=").pop();
-    
+export const emailOtp = Email({
+  id: "email-otp",
+  maxAge: 60 * 15, // 15 minutes
+  // This function can be asynchronous
+  generateVerificationToken() {
+    return generateRandomString(6, alphabet("0-9"));
+  },
+  async sendVerificationRequest({ identifier: email, provider, token }) {
     try {
-      const response = await fetch(
+      await axios.post(
         "https://email.vly.ai/send_otp",
         {
-          method: "POST",
+          to: email,
+          otp: token,
+          appName: process.env.VLY_APP_NAME || "Prodflix",
+        },
+        {
           headers: {
-            "Content-Type": "application/json",
             "x-api-key": "vlytothemoon2025",
           },
-          body: JSON.stringify({
-            appName: "Prodflix",
-            to: email,
-            code: code,
-          }),
-        }
+        },
       );
-
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
-      }
-
-      const result = await response.json();
-      console.log("Email sent successfully via vly.ai:", result);
     } catch (error) {
-      console.error("Failed to send email via vly.ai:", error);
-      // Log code to console as fallback
-      console.log(`🔐 Verification code for ${email}: ${code}`);
-      throw error;
+      throw new Error(JSON.stringify(error));
     }
   },
 });
