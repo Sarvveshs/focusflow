@@ -147,7 +147,7 @@
       margin-bottom: 0.75rem;
     }
     
-    /* Improve text contrast for dark theme */
+    /* Improve text contrast for dark theme - Enhanced for auth */
     .text-gray-400 {
       color: rgb(209 213 219) !important; /* Much lighter for better contrast */
     }
@@ -156,13 +156,15 @@
       color: rgb(229 231 235) !important; /* Even lighter for better readability */
     }
     
-    /* Better form field visibility */
+    /* Better form field visibility - Enhanced for auth */
     .bg-gray-800 {
-      background-color: rgb(55 65 81) !important; /* Lighter gray for better contrast */
+      background-color: rgb(31 41 55) !important; /* Lighter gray for better contrast */
+      border: 1px solid rgb(75 85 99) !important; /* Visible border */
     }
     
     .bg-gray-900 {
-      background-color: rgb(31 41 55) !important; /* Lighter for better visibility */
+      background-color: rgb(17 24 39) !important; /* Lighter for better visibility */
+      border: 1px solid rgb(55 65 81) !important; /* Visible border */
     }
     
     .border-gray-600 {
@@ -178,9 +180,28 @@
       color: rgb(156 163 175) !important;
     }
     
-    /* Improve button contrast */
+    /* Auth-specific improvements */
+    input[type="email"], input[type="text"] {
+      background-color: rgb(31 41 55) !important;
+      border: 2px solid rgb(75 85 99) !important;
+      color: rgb(255 255 255) !important;
+      font-size: 16px !important;
+      padding: 12px 16px !important;
+    }
+    
+    input[type="email"]:focus, input[type="text"]:focus {
+      border-color: rgb(220 38 38) !important;
+      box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.1) !important;
+    }
+    
+    /* Better button contrast */
     .bg-red-600 {
       background-color: rgb(220 38 38) !important; /* Slightly lighter red */
+      border: none !important;
+    }
+    
+    .bg-red-600:hover {
+      background-color: rgb(185 28 28) !important;
     }
     
     /* Better text sizing for mobile */
@@ -197,6 +218,14 @@
     h3 {
       font-size: 1.25rem !important; /* 20px */
       line-height: 1.75rem !important;
+    }
+    
+    /* Auth card specific */
+    .auth-card {
+      background-color: rgb(17 24 39) !important;
+      border: 2px solid rgb(55 65 81) !important;
+      border-radius: 12px !important;
+      padding: 2rem !important;
     }
     
     /* Better spacing */
