@@ -53,37 +53,38 @@ import {
 import { Switch } from "@/components/ui/switch";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { toast } from "sonner";
-import { useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router";
 
 function FocusRoomsContent() {
   const { user } = useAuth();
   const navigate = useNavigate();
   
-  const [selectedTask, setSelectedTask] = useState<any>(null);
+  const [selectedTask, setSelectedTask] = useState<string>("");
   const [timeInvested, setTimeInvested] = useState<number>(0);
   const [handoffNotes, setHandoffNotes] = useState<string>("");
-  const [filterType, setFilterType] = useState<string>("all");
-  const [searchTerm, setSearchTerm] = useState<string>("");
-  const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
-  const [roomForm, setRoomForm] = useState({
+  const [selectedRoomId, setSelectedRoomId] = useState<string>("");
+  const [createRoomForm, setCreateRoomForm] = useState({
     name: "",
     description: "",
+    isPublic: true,
+    maxParticipants: 10,
     sessionType: "pomodoro" as "pomodoro" | "deep_work" | "break" | "custom",
     sessionDuration: 25,
-    maxParticipants: 10,
-    isPublic: true
+    tags: ""
   });
 
   const publicRooms = useQuery(api.focusRooms.getPublicRooms);
   const userRooms = useQuery(api.focusRooms.getUserRooms);
   const userTasks = useQuery(api.tasks.getUserTasks, {});
-  const sharedTasks = useQuery(api.taskHandoff.getSharedTasks);
+  const sharedTasks = useQuery(api.taskHandoff.getRoomSharedTasks, 
+    selectedRoomId ? { roomId: selectedRoomId as any } : "skip"
+  );
   
   const createRoom = useMutation(api.focusRooms.createRoom);
   const joinRoom = useMutation(api.focusRooms.joinRoom);
   const leaveRoom = useMutation(api.focusRooms.leaveRoom);
   const donateTask = useMutation(api.taskHandoff.donateTask);
-  const claimTask = useMutation(api.taskHandoff.claimTask);
+  const claimTask = useMutation(api.taskHandoff.claimSharedTask);
 
   const handleCreateRoom = async (e: React.FormEvent) => {
     e.preventDefault();

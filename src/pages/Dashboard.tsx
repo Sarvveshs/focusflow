@@ -25,7 +25,6 @@ import { UserButton } from "@/components/auth/UserButton";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { toast } from "sonner";
-import { VoiceTimer } from "@/components/VoiceTimer";
 
 function DashboardContent() {
   const { user } = useAuth();
@@ -124,14 +123,6 @@ function DashboardContent() {
             </h1>
             <p className="text-muted-foreground text-lg">Ready for another productive session?</p>
           </div>
-
-          {/* Voice Timer Section */}
-          <VoiceTimer 
-            onTimerComplete={() => {
-              toast.success("🎉 Focus session completed!");
-            }}
-            className="mb-8"
-          />
 
           {/* Active Session Card - Enhanced */}
           {activeSession && (
