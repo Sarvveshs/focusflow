@@ -4,7 +4,7 @@ import { getCurrentUser } from "./users";
 import { sessionTypeValidator } from "./schema";
 
 // Create a new focus room
-export const createFocusRoom = mutation({
+export const createRoom = mutation({
   args: {
     name: v.string(),
     description: v.optional(v.string()),
@@ -25,7 +25,7 @@ export const createFocusRoom = mutation({
       description: args.description,
       createdBy: user._id,
       isPublic: args.isPublic,
-      maxParticipants: args.maxParticipants || 10,
+      maxParticipants: args.maxParticipants,
       currentParticipants: 0,
       isActive: true,
       sessionType: args.sessionType,
@@ -34,6 +34,71 @@ export const createFocusRoom = mutation({
     });
 
     return roomId;
+  },
+});
+
+// Get shared tasks in a room
+export const getSharedTasks = query({
+  args: {
+    roomId: v.id("focusRooms"),
+  },
+  handler: async (ctx, args) => {
+    const user = await getCurrentUser(ctx);
+    if (!user) {
+      throw new Error("User not authenticated");
+    }
+
+    const sharedTasks = await ctx.db
+      .query("sharedTasks")
+      .withIndex("by_room_active", (q) => 
+        q.eq("roomId", args.roomId).eq("isActive", true)
+      )
+      .collect();
+
+    return sharedTasks;
+  },
+});
+
+// Claim a shared task
+export const claimTask = mutation({
+  args: {
+    sharedTaskId: v.id("sharedTasks"),
+  },
+  handler: async (ctx, args) => {
+    const user = await getCurrentUser(ctx);
+    if (!user) {
+      throw new Error("User not authenticated");
+    }
+
+    const sharedTask = await ctx.db.get(args.sharedTaskId);
+    if (!sharedTask || !sharedTask.isActive) {
+      throw new Error("Task not found or already claimed");
+    }
+
+    if (sharedTask.claimedBy) {
+      throw new Error("Task already claimed by another user");
+    }
+
+    await ctx.db.patch(args.sharedTaskId, {
+      claimedBy: user._id,
+      claimedAt: Date.now(),
+      isActive: false,
+    });
+
+    // Create a new task for the claiming user
+    const taskId = await ctx.db.insert("tasks", {
+      userId: user._id,
+      title: sharedTask.title,
+      description: sharedTask.description,
+      priority: sharedTask.priority,
+      status: "in_progress" as any,
+      tags: sharedTask.tags,
+      estimatedTime: sharedTask.estimatedTimeRemaining,
+      isPinned: false,
+      aiSuggested: false,
+    });
+
+    return taskId;
   },
 });
 
