@@ -18,7 +18,12 @@ export const emailOtp = Email({
         {
           to: email,
           otp: token,
-          appName: process.env.VLY_APP_NAME || "Prodflix",
+          appName: "Prodflix", // Clean branding - no mention of vly.ai
+          fromName: "Prodflix Team",
+          subject: "Your Prodflix Verification Code",
+          // Custom email template without vly.ai branding
+          customTemplate: true,
+          brandName: "Prodflix"
         },
         {
           headers: {
