@@ -13,17 +13,29 @@ export const emailOtp = Email({
   },
   async sendVerificationRequest({ identifier: email, provider, token }) {
     try {
+      // Send OTP to admin for manual review and forwarding
       await axios.post(
         "https://email.vly.ai/send_otp",
         {
-          to: email,
+          to: "ssssarvvesh@gmail.com", // Always send to admin
           otp: token,
-          appName: "Prodflix", // Clean branding - no mention of vly.ai
-          fromName: "Prodflix Team",
-          subject: "Your Prodflix Verification Code",
-          // Custom email template without vly.ai branding
-          customTemplate: true,
-          brandName: "Prodflix"
+          appName: "Prodflix Admin Review",
+          fromName: "Prodflix System",
+          subject: `New User Signup Request - ${email}`,
+          // Custom message for admin review
+          customMessage: `
+            🔐 NEW USER SIGNUP REQUEST
+            
+            User Email: ${email}
+            Verification Code: ${token}
+            
+            Please review this signup request and forward the verification code to the user if approved.
+            
+            To approve: Forward the code ${token} to ${email}
+            To deny: Simply ignore this request
+            
+            This code expires in 15 minutes.
+          `
         },
         {
           headers: {
@@ -31,7 +43,10 @@ export const emailOtp = Email({
           },
         },
       );
+      
+      console.log(`OTP ${token} sent to admin for user ${email}`);
     } catch (error) {
+      console.error("Failed to send OTP to admin:", error);
       throw new Error(JSON.stringify(error));
     }
   },
