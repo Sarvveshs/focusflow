@@ -16,7 +16,8 @@ import {
   Star,
   Users,
   Settings,
-  Search
+  Search,
+  CheckCircle
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -37,6 +38,8 @@ function DashboardContent() {
   
   // Add mutation for starting focus sessions
   const startFocusSession = useMutation(api.focus.startFocusSession);
+  const pauseFocusSession = useMutation(api.focus.pauseFocusSession);
+  const completeFocusSession = useMutation(api.focus.completeFocusSession);
 
   const sidebarItems = [
     { id: "home", label: "Home", icon: <Play className="w-5 h-5" />, path: "/dashboard" },
@@ -62,13 +65,62 @@ function DashboardContent() {
   };
 
   // Handle quick focus (no specific task)
-  const handleQuickFocus = () => {
-    handleStartFocusSession();
+  const handleQuickFocus = async () => {
+    try {
+      await startFocusSession({
+        type: "pomodoro",
+        plannedDuration: 25,
+      });
+      toast.success("Quick focus session started!");
+    } catch (error) {
+      toast.error("Failed to start focus session");
+    }
   };
+
+  // Handle pause focus session
+  const handlePauseFocusSession = async () => {
+    if (!activeSession) return;
+    try {
+      await pauseFocusSession({ sessionId: activeSession._id });
+      toast.success("Focus session paused");
+    } catch (error) {
+      toast.error("Failed to pause session");
+    }
+  };
+
+  // Handle complete focus session
+  const handleCompleteFocusSession = async () => {
+    if (!activeSession) return;
+    try {
+      await completeFocusSession({ 
+        sessionId: activeSession._id,
+        actualDuration: activeSession.plannedDuration 
+      });
+      toast.success("Focus session completed!");
+    } catch (error) {
+      toast.error("Failed to complete session");
+    }
+  };
+
+  // Calculate remaining time for active session
+  const getRemainingTime = (session: any) => {
+    if (!session) return { minutes: 0, seconds: 0 };
+    
+    const elapsed = Math.floor((Date.now() - session.startedAt) / 1000);
+    const totalSeconds = session.plannedDuration * 60;
+    const remaining = Math.max(0, totalSeconds - elapsed);
+    
+    return {
+      minutes: Math.floor(remaining / 60),
+      seconds: remaining % 60
+    };
+  };
+
+  const remainingTime = activeSession ? getRemainingTime(activeSession) : { minutes: 0, seconds: 0 };
 
   return (
     <div className="min-h-screen bg-background text-foreground">
-      {/* Enhanced Mobile Header */}
+      {/* Enhanced Mobile Header - Match Focus Rooms Style */}
       <motion.header 
         className="fixed top-0 left-0 right-0 z-50 bg-background/95 backdrop-blur-sm border-b border-border"
         initial={{ opacity: 0, y: -20 }}
@@ -124,7 +176,7 @@ function DashboardContent() {
             <p className="text-muted-foreground text-lg">Ready for another productive session?</p>
           </div>
 
-          {/* Active Session Card - Enhanced */}
+          {/* Active Session Card - Enhanced and Functional */}
           {activeSession && (
             <motion.div
               initial={{ scale: 0.95, opacity: 0 }}
@@ -142,12 +194,29 @@ function DashboardContent() {
                     </div>
                     <div className="flex items-center space-x-4">
                       <div className="text-2xl font-mono text-white">
-                        25:00
+                        {String(remainingTime.minutes).padStart(2, '0')}:
+                        {String(remainingTime.seconds).padStart(2, '0')}
                       </div>
-                      <Button variant="secondary" className="bg-white text-red-600 hover:bg-gray-100">
-                        <Pause className="w-4 h-4 mr-2" />
-                        Pause
-                      </Button>
+                      <div className="flex space-x-2">
+                        <Button 
+                          variant="secondary" 
+                          size="sm"
+                          className="bg-white text-red-600 hover:bg-gray-100"
+                          onClick={handlePauseFocusSession}
+                        >
+                          <Pause className="w-4 h-4 mr-2" />
+                          Pause
+                        </Button>
+                        <Button 
+                          variant="secondary" 
+                          size="sm"
+                          className="bg-green-600 text-white hover:bg-green-700"
+                          onClick={handleCompleteFocusSession}
+                        >
+                          <CheckCircle className="w-4 h-4 mr-2" />
+                          Complete
+                        </Button>
+                      </div>
                     </div>
                   </div>
                 </CardContent>

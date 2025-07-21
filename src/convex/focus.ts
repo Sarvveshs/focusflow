@@ -195,3 +195,36 @@ export const recordDistraction = mutation({
     return session.distractions || 0 + 1;
   },
 });
+
+export const pauseFocusSession = mutation({
+  args: {
+    sessionId: v.id("focusSessions"),
+  },
+  handler: async (ctx, args) => {
+    const user = await getCurrentUser(ctx);
+    if (!user) {
+      throw new Error("User not authenticated");
+    }
+
+    const session = await ctx.db.get(args.sessionId);
+    if (!session || session.userId !== user._id) {
+      throw new Error("Session not found or unauthorized");
+    }
+
+    if (session.isCompleted) {
+      throw new Error("Cannot pause completed session");
+    }
+
+    // Calculate actual duration up to this point
+    const now = Date.now();
+    const elapsedMinutes = Math.floor((now - session.startedAt) / (1000 * 60));
+
+    await ctx.db.patch(args.sessionId, {
+      actualDuration: elapsedMinutes,
+      completedAt: now,
+      isCompleted: false, // Mark as paused, not completed
+    });
+
+    return args.sessionId;
+  },
+});

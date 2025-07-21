@@ -42,6 +42,16 @@ function SettingsContent() {
     theme: user?.preferences?.theme || "dark"
   });
 
+  // Navigation items with admin access
+  const navigationItems = [
+    { label: "Home", path: "/dashboard" },
+    { label: "My List", path: "/my-list" },
+    { label: "Focus Rooms", path: "/focus-rooms" },
+    { label: "Analytics", path: "/analytics" },
+    { label: "Settings", path: "/settings", active: true },
+    ...(user?.role === "admin" ? [{ label: "Admin", path: "/admin" }] : []),
+  ];
+
   const handleUpdateProfile = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
@@ -73,53 +83,56 @@ function SettingsContent() {
   };
 
   return (
-    <div className="min-h-screen bg-black text-white">
-      {/* Mobile-Optimized Header */}
+    <div className="min-h-screen bg-background text-foreground">
+      {/* Mobile-Optimized Header - Match Focus Rooms Style */}
       <motion.header 
-        className="fixed top-0 left-0 right-0 z-50 bg-black/95 backdrop-blur-sm border-b border-gray-600"
+        className="fixed top-0 left-0 right-0 z-50 bg-background/95 backdrop-blur-sm border-b border-border"
         initial={{ opacity: 0, y: -20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.5 }}
       >
-        <div className="flex items-center justify-between px-4 sm:px-6 py-3 sm:py-4">
+        <div className="flex items-center justify-between px-4 sm:px-6 py-4">
           <div className="flex items-center space-x-4 sm:space-x-8">
-            <Link to="/dashboard" className="text-red-500 text-xl sm:text-2xl font-bold">
+            <Link to="/dashboard" className="text-red-500 text-2xl sm:text-3xl font-bold">
               PRODFLIX
             </Link>
             <nav className="hidden lg:flex space-x-6">
-              <Link to="/dashboard" className="text-gray-200 hover:text-white transition-colors text-sm">
-                Home
-              </Link>
-              <Link to="/my-list" className="text-gray-200 hover:text-white transition-colors text-sm">
-                My List
-              </Link>
-              <Link to="/focus-rooms" className="text-gray-200 hover:text-white transition-colors text-sm">
-                Focus Rooms
-              </Link>
-              <Link to="/analytics" className="text-gray-200 hover:text-white transition-colors text-sm">
-                Analytics
-              </Link>
-              <Link to="/settings" className="bg-red-600 text-white px-3 py-2 rounded-md text-sm">
-                Settings
-              </Link>
+              {navigationItems.map((item) => (
+                <Link
+                  key={item.path}
+                  to={item.path}
+                  className={`flex items-center space-x-2 px-4 py-2 rounded-lg transition-all font-medium ${
+                    item.active 
+                      ? "bg-red-600 text-white shadow-lg" 
+                      : "text-muted-foreground hover:text-foreground hover:bg-muted"
+                  }`}
+                >
+                  <span>{item.label}</span>
+                </Link>
+              ))}
             </nav>
           </div>
-          <UserButton size={8} />
+          <div className="flex items-center space-x-4">
+            <Button variant="ghost" size="icon" className="hover:bg-muted">
+              <Search className="w-5 h-5" />
+            </Button>
+            <UserButton size={10} />
+          </div>
         </div>
       </motion.header>
 
       {/* Main Content - Mobile Optimized */}
-      <main className="pt-16 sm:pt-20 px-4 sm:px-6 pb-6">
+      <main className="pt-24 px-4 sm:px-6 pb-6">
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5 }}
-          className="max-w-4xl mx-auto"
+          className="max-w-4xl mx-auto space-y-8"
         >
           {/* Header Section */}
-          <div className="mb-6 sm:mb-8">
-            <h1 className="text-2xl sm:text-4xl font-bold mb-1 sm:mb-2 text-white">Settings</h1>
-            <p className="text-gray-200 text-sm sm:text-base">Manage your account and preferences</p>
+          <div className="mb-8">
+            <h1 className="text-3xl sm:text-5xl font-bold mb-3">Settings</h1>
+            <p className="text-muted-foreground text-lg">Manage your account and preferences</p>
           </div>
 
           {/* Settings Sections */}

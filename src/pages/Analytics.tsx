@@ -7,143 +7,130 @@ import {
   TrendingUp, 
   Clock, 
   Target, 
-  Star, 
-  Calendar,
-  Trophy,
-  Zap,
-  BarChart3,
-  PieChart,
-  Activity,
-  Award,
-  Flame,
   CheckCircle,
-  Brain,
-  Users
+  Search,
+  Calendar,
+  BarChart3,
+  PieChart
 } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { UserButton } from "@/components/auth/UserButton";
 import { Link } from "react-router";
-import { 
-  LineChart, 
-  Line, 
-  XAxis, 
-  YAxis, 
-  CartesianGrid, 
-  Tooltip, 
-  Legend, 
-  ResponsiveContainer,
-  BarChart,
-  Bar,
-  PieChart as RechartsPieChart,
-  Pie,
-  Cell
-} from "recharts";
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart as RechartsPieChart, Cell } from "recharts";
 
 function AnalyticsContent() {
   const { user } = useAuth();
   
+  // Fetch analytics data
   const todaysStats = useQuery(api.focus.getTodaysFocusStats);
-  const focusHistory = useQuery(api.focus.getFocusHistory, { limit: 30 });
-  const tasks = useQuery(api.tasks.getUserTasks, {});
-  const pinnedTasks = useQuery(api.tasks.getPinnedTasks);
-
-  // Calculate analytics data
-  const totalTasks = tasks?.length || 0;
-  const completedTasks = tasks?.filter(task => task.status === "completed").length || 0;
-  const completionRate = totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0;
+  const userTasks = useQuery(api.tasks.getUserTasks, {});
   
-  const urgentTasks = tasks?.filter(task => task.priority === "urgent").length || 0;
-  const highTasks = tasks?.filter(task => task.priority === "high").length || 0;
-  const mediumTasks = tasks?.filter(task => task.priority === "medium").length || 0;
-  const lowTasks = tasks?.filter(task => task.priority === "low").length || 0;
+  // Calculate analytics
+  const completedTasks = userTasks?.filter(task => task.status === "completed").length || 0;
+  const totalTasks = userTasks?.length || 0;
+  const completionRate = totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0;
+  const productivityScore = Math.min(100, Math.round(((todaysStats?.totalFocusTime || 0) / 120) * 100));
 
   // Mock data for charts (in a real app, this would come from the backend)
   const weeklyFocusData = [
-    { day: 'Mon', minutes: 120, sessions: 5 },
-    { day: 'Tue', minutes: 90, sessions: 4 },
-    { day: 'Wed', minutes: 150, sessions: 6 },
-    { day: 'Thu', minutes: 75, sessions: 3 },
-    { day: 'Fri', minutes: 180, sessions: 7 },
-    { day: 'Sat', minutes: 60, sessions: 2 },
-    { day: 'Sun', minutes: 45, sessions: 2 },
+    { day: 'Mon', minutes: 45 },
+    { day: 'Tue', minutes: 60 },
+    { day: 'Wed', minutes: 30 },
+    { day: 'Thu', minutes: 90 },
+    { day: 'Fri', minutes: 75 },
+    { day: 'Sat', minutes: 40 },
+    { day: 'Sun', minutes: 55 },
   ];
 
   const priorityData = [
-    { name: 'Urgent', value: urgentTasks, color: '#ef4444' },
-    { name: 'High', value: highTasks, color: '#f97316' },
-    { name: 'Medium', value: mediumTasks, color: '#eab308' },
-    { name: 'Low', value: lowTasks, color: '#22c55e' },
+    { name: 'High', value: 35, color: '#ef4444' },
+    { name: 'Medium', value: 45, color: '#f59e0b' },
+    { name: 'Low', value: 20, color: '#10b981' },
   ];
 
-  const productivityScore = Math.round(
-    (completionRate * 0.4) + 
-    ((todaysStats?.totalFocusTime || 0) / 120 * 100 * 0.3) + 
-    ((user?.currentStreak || 0) * 10 * 0.3)
-  );
+  const focusHistory = [
+    { task: 'Complete project proposal', duration: 45, date: '2024-01-15' },
+    { task: 'Review code changes', duration: 30, date: '2024-01-15' },
+    { task: 'Team meeting prep', duration: 25, date: '2024-01-14' },
+    { task: 'Design mockups', duration: 60, date: '2024-01-14' },
+    { task: 'Bug fixes', duration: 40, date: '2024-01-13' },
+  ];
+
+  // Navigation items with admin access
+  const navigationItems = [
+    { label: "Home", path: "/dashboard" },
+    { label: "My List", path: "/my-list" },
+    { label: "Focus Rooms", path: "/focus-rooms" },
+    { label: "Analytics", path: "/analytics", active: true },
+    { label: "Settings", path: "/settings" },
+    ...(user?.role === "admin" ? [{ label: "Admin", path: "/admin" }] : []),
+  ];
 
   return (
-    <div className="min-h-screen bg-black text-white">
-      {/* Netflix-style Header */}
+    <div className="min-h-screen bg-background text-foreground">
+      {/* Mobile-Optimized Header - Match Focus Rooms Style */}
       <motion.header 
-        className="fixed top-0 left-0 right-0 z-50 bg-black/90 backdrop-blur-sm border-b border-gray-800"
+        className="fixed top-0 left-0 right-0 z-50 bg-background/95 backdrop-blur-sm border-b border-border"
         initial={{ opacity: 0, y: -20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.5 }}
       >
-        <div className="flex items-center justify-between px-6 py-4">
-          <div className="flex items-center space-x-8">
-            <Link to="/dashboard" className="text-red-600 text-2xl font-bold">
+        <div className="flex items-center justify-between px-4 sm:px-6 py-4">
+          <div className="flex items-center space-x-4 sm:space-x-8">
+            <Link to="/dashboard" className="text-red-500 text-2xl sm:text-3xl font-bold">
               PRODFLIX
             </Link>
-            <nav className="hidden md:flex space-x-6">
-              <Link to="/dashboard" className="text-gray-400 hover:text-white transition-colors">
-                Home
-              </Link>
-              <Link to="/my-list" className="text-gray-400 hover:text-white transition-colors">
-                My List
-              </Link>
-              <Link to="/focus-rooms" className="text-gray-400 hover:text-white transition-colors">
-                Focus Rooms
-              </Link>
-              <Link to="/analytics" className="bg-red-600 text-white px-3 py-2 rounded-md">
-                Analytics
-              </Link>
-              <Link to="/settings" className="text-gray-400 hover:text-white transition-colors">
-                Settings
-              </Link>
+            <nav className="hidden lg:flex space-x-6">
+              {navigationItems.map((item) => (
+                <Link
+                  key={item.path}
+                  to={item.path}
+                  className={`flex items-center space-x-2 px-4 py-2 rounded-lg transition-all font-medium ${
+                    item.active 
+                      ? "bg-red-600 text-white shadow-lg" 
+                      : "text-muted-foreground hover:text-foreground hover:bg-muted"
+                  }`}
+                >
+                  <span>{item.label}</span>
+                </Link>
+              ))}
             </nav>
           </div>
-          <UserButton />
+          <div className="flex items-center space-x-4">
+            <Button variant="ghost" size="icon" className="hover:bg-muted">
+              <Search className="w-5 h-5" />
+            </Button>
+            <UserButton size={10} />
+          </div>
         </div>
       </motion.header>
 
       {/* Main Content */}
-      <main className="pt-20 px-6 pb-6">
+      <main className="pt-24 px-4 sm:px-6 pb-6">
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5 }}
-          className="max-w-7xl mx-auto"
+          className="max-w-7xl mx-auto space-y-8"
         >
-          {/* Header Section */}
           <div className="mb-8">
-            <h1 className="text-4xl font-bold mb-2">Analytics Dashboard</h1>
-            <p className="text-gray-400">Track your productivity and focus patterns</p>
+            <h1 className="text-3xl sm:text-5xl font-bold mb-3">Analytics</h1>
+            <p className="text-muted-foreground text-lg">Track your productivity insights</p>
           </div>
 
-          {/* Key Metrics */}
-          <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-            <Card className="bg-gray-900 border-gray-800">
+          {/* Stats Overview */}
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+            <Card>
               <CardContent className="p-6">
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-gray-400 text-sm">Productivity Score</p>
+                    <p className="text-sm font-medium text-muted-foreground">Productivity Score</p>
                     <p className="text-3xl font-bold text-green-500">{productivityScore}%</p>
-                    <p className="text-xs text-gray-500 mt-1">
-                      {productivityScore >= 80 ? "Excellent!" : 
-                       productivityScore >= 60 ? "Good progress" : 
-                       "Room for improvement"}
+                    <p className="text-xs text-muted-foreground">
+                      {productivityScore >= 80 ? "Excellent!" :
+                       productivityScore >= 60 ? "Good progress" :
+                       "Keep pushing!"}
                     </p>
                   </div>
                   <TrendingUp className="w-8 h-8 text-green-500" />
@@ -151,15 +138,15 @@ function AnalyticsContent() {
               </CardContent>
             </Card>
 
-            <Card className="bg-gray-900 border-gray-800">
+            <Card>
               <CardContent className="p-6">
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-gray-400 text-sm">Focus Time Today</p>
+                    <p className="text-sm font-medium text-muted-foreground">Focus Time Today</p>
                     <p className="text-3xl font-bold text-blue-500">
                       {todaysStats?.totalFocusTime || 0}m
                     </p>
-                    <p className="text-xs text-gray-500 mt-1">
+                    <p className="text-xs text-muted-foreground">
                       {todaysStats?.totalSessions || 0} sessions
                     </p>
                   </div>
@@ -168,13 +155,13 @@ function AnalyticsContent() {
               </CardContent>
             </Card>
 
-            <Card className="bg-gray-900 border-gray-800">
+            <Card>
               <CardContent className="p-6">
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-gray-400 text-sm">Task Completion</p>
+                    <p className="text-sm font-medium text-muted-foreground">Task Completion</p>
                     <p className="text-3xl font-bold text-purple-500">{completionRate}%</p>
-                    <p className="text-xs text-gray-500 mt-1">
+                    <p className="text-xs text-muted-foreground">
                       {completedTasks}/{totalTasks} tasks
                     </p>
                   </div>
@@ -183,91 +170,68 @@ function AnalyticsContent() {
               </CardContent>
             </Card>
 
-            <Card className="bg-gray-900 border-gray-800">
+            <Card>
               <CardContent className="p-6">
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-gray-400 text-sm">Current Streak</p>
-                    <p className="text-3xl font-bold text-orange-500">
-                      {user?.currentStreak || 0}
-                    </p>
-                    <p className="text-xs text-gray-500 mt-1">
-                      days in a row
-                    </p>
+                    <p className="text-sm font-medium text-muted-foreground">Current Streak</p>
+                    <p className="text-3xl font-bold text-yellow-500">{user?.currentStreak || 0}</p>
+                    <p className="text-xs text-muted-foreground">days</p>
                   </div>
-                  <Flame className="w-8 h-8 text-orange-500" />
+                  <Target className="w-8 h-8 text-yellow-500" />
                 </div>
               </CardContent>
             </Card>
           </div>
 
           {/* Charts Section */}
-          <div className="grid lg:grid-cols-2 gap-6 mb-8">
-            {/* Weekly Focus Time Chart */}
-            <Card className="bg-gray-900 border-gray-800">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            {/* Weekly Focus Chart */}
+            <Card>
               <CardHeader>
-                <CardTitle className="flex items-center space-x-2">
+                <CardTitle className="flex items-center gap-2">
                   <BarChart3 className="w-5 h-5" />
-                  <span>Weekly Focus Time</span>
+                  Weekly Focus Time
                 </CardTitle>
               </CardHeader>
               <CardContent>
                 <ResponsiveContainer width="100%" height={300}>
                   <BarChart data={weeklyFocusData}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#374151" />
-                    <XAxis dataKey="day" stroke="#9CA3AF" />
-                    <YAxis stroke="#9CA3AF" />
-                    <Tooltip 
-                      contentStyle={{ 
-                        backgroundColor: '#1F2937', 
-                        border: '1px solid #374151',
-                        borderRadius: '8px'
-                      }}
-                    />
-                    <Bar dataKey="minutes" fill="#DC2626" radius={[4, 4, 0, 0]} />
+                    <CartesianGrid strokeDasharray="3 3" />
+                    <XAxis dataKey="day" />
+                    <YAxis />
+                    <Tooltip />
+                    <Bar dataKey="minutes" fill="#ef4444" />
                   </BarChart>
                 </ResponsiveContainer>
               </CardContent>
             </Card>
 
-            {/* Task Priority Distribution */}
-            <Card className="bg-gray-900 border-gray-800">
+            {/* Priority Distribution */}
+            <Card>
               <CardHeader>
-                <CardTitle className="flex items-center space-x-2">
+                <CardTitle className="flex items-center gap-2">
                   <PieChart className="w-5 h-5" />
-                  <span>Task Priority Distribution</span>
+                  Task Priority Distribution
                 </CardTitle>
               </CardHeader>
               <CardContent>
                 <ResponsiveContainer width="100%" height={300}>
                   <RechartsPieChart>
-                    <Pie
-                      data={priorityData}
-                      cx="50%"
-                      cy="50%"
-                      labelLine={false}
-                      outerRadius={80}
-                      fill="#8884d8"
-                      dataKey="value"
-                      label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
-                    >
-                      {priorityData.map((entry, index) => (
-                        <Cell key={`cell-${index}`} fill={entry.color} />
-                      ))}
-                    </Pie>
                     <Tooltip />
+                    {priorityData.map((entry, index) => (
+                      <Cell key={`cell-${index}`} fill={entry.color} />
+                    ))}
                   </RechartsPieChart>
                 </ResponsiveContainer>
-                <div className="flex justify-center space-x-4 mt-4">
+                <div className="flex justify-center mt-4 space-x-4">
                   {priorityData.map((item, index) => (
                     <div key={index} className="flex items-center space-x-2">
                       <div 
                         className="w-3 h-3 rounded-full" 
                         style={{ backgroundColor: item.color }}
-                      ></div>
-                      <span className="text-sm text-gray-400">
-                        {item.name} ({item.value})
-                      </span>
+                      />
+                      <span className="text-sm">{item.name}: {item.value}%</span>
                     </div>
                   ))}
                 </div>
@@ -275,123 +239,31 @@ function AnalyticsContent() {
             </Card>
           </div>
 
-          {/* Recent Activity & Achievements */}
-          <div className="grid lg:grid-cols-2 gap-6">
-            {/* Recent Focus Sessions */}
-            <Card className="bg-gray-900 border-gray-800">
-              <CardHeader>
-                <CardTitle className="flex items-center space-x-2">
-                  <Activity className="w-5 h-5" />
-                  <span>Recent Focus Sessions</span>
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-4">
-                  {focusHistory?.slice(0, 5).map((session) => (
-                    <div key={session._id} className="flex items-center justify-between p-3 bg-gray-800 rounded-lg">
-                      <div className="flex items-center space-x-3">
-                        <div className={`w-2 h-2 rounded-full ${
-                          session.type === 'pomodoro' ? 'bg-red-500' :
-                          session.type === 'deep_work' ? 'bg-blue-500' :
-                          session.type === 'break' ? 'bg-green-500' : 'bg-purple-500'
-                        }`}></div>
-                        <div>
-                          <p className="text-sm font-medium capitalize">
-                            {session.type.replace('_', ' ')} Session
-                          </p>
-                          <p className="text-xs text-gray-400">
-                            {new Date(session.startedAt).toLocaleDateString()}
-                          </p>
-                        </div>
-                      </div>
-                      <div className="text-right">
-                        <p className="text-sm font-medium">
-                          {session.actualDuration || session.plannedDuration}m
-                        </p>
-                        <p className="text-xs text-gray-400">
-                          {session.distractions || 0} distractions
-                        </p>
-                      </div>
-                    </div>
-                  ))}
-                  
-                  {(!focusHistory || focusHistory.length === 0) && (
-                    <div className="text-center py-8">
-                      <Clock className="w-12 h-12 text-gray-600 mx-auto mb-3" />
-                      <p className="text-gray-400">No focus sessions yet</p>
-                      <p className="text-sm text-gray-500">Start your first session to see analytics</p>
-                    </div>
-                  )}
-                </div>
-              </CardContent>
-            </Card>
-
-            {/* Achievements & Badges */}
-            <Card className="bg-gray-900 border-gray-800">
-              <CardHeader>
-                <CardTitle className="flex items-center space-x-2">
-                  <Award className="w-5 h-5" />
-                  <span>Achievements</span>
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-4">
-                  {/* Sample achievements */}
-                  <div className="flex items-center space-x-3 p-3 bg-gray-800 rounded-lg">
-                    <div className="w-10 h-10 bg-yellow-500 rounded-full flex items-center justify-center">
-                      <Star className="w-5 h-5 text-black" />
-                    </div>
+          {/* Recent Focus Sessions */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Calendar className="w-5 h-5" />
+                Recent Focus Sessions
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-4">
+                {focusHistory?.slice(0, 5).map((session, index) => (
+                  <div key={index} className="flex items-center justify-between p-4 bg-muted rounded-lg">
                     <div>
-                      <p className="text-sm font-medium">First Task Completed</p>
-                      <p className="text-xs text-gray-400">Complete your first task</p>
+                      <p className="font-medium">{session.task}</p>
+                      <p className="text-sm text-muted-foreground">{session.date}</p>
                     </div>
-                    <Badge variant="secondary" className="ml-auto">
-                      {completedTasks > 0 ? "Earned" : "Locked"}
-                    </Badge>
+                    <div className="text-right">
+                      <p className="font-medium">{session.duration}m</p>
+                      <p className="text-sm text-muted-foreground">Focus time</p>
+                    </div>
                   </div>
-
-                  <div className="flex items-center space-x-3 p-3 bg-gray-800 rounded-lg">
-                    <div className="w-10 h-10 bg-blue-500 rounded-full flex items-center justify-center">
-                      <Clock className="w-5 h-5 text-white" />
-                    </div>
-                    <div>
-                      <p className="text-sm font-medium">Focus Master</p>
-                      <p className="text-xs text-gray-400">Complete 10 focus sessions</p>
-                    </div>
-                    <Badge variant="secondary" className="ml-auto">
-                      {(focusHistory?.length || 0) >= 10 ? "Earned" : "Locked"}
-                    </Badge>
-                  </div>
-
-                  <div className="flex items-center space-x-3 p-3 bg-gray-800 rounded-lg">
-                    <div className="w-10 h-10 bg-orange-500 rounded-full flex items-center justify-center">
-                      <Flame className="w-5 h-5 text-white" />
-                    </div>
-                    <div>
-                      <p className="text-sm font-medium">Streak Keeper</p>
-                      <p className="text-xs text-gray-400">Maintain a 7-day streak</p>
-                    </div>
-                    <Badge variant="secondary" className="ml-auto">
-                      {(user?.currentStreak || 0) >= 7 ? "Earned" : "Locked"}
-                    </Badge>
-                  </div>
-
-                  <div className="flex items-center space-x-3 p-3 bg-gray-800 rounded-lg">
-                    <div className="w-10 h-10 bg-green-500 rounded-full flex items-center justify-center">
-                      <Target className="w-5 h-5 text-white" />
-                    </div>
-                    <div>
-                      <p className="text-sm font-medium">Task Master</p>
-                      <p className="text-xs text-gray-400">Complete 50 tasks</p>
-                    </div>
-                    <Badge variant="secondary" className="ml-auto">
-                      {completedTasks >= 50 ? "Earned" : "Locked"}
-                    </Badge>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          </div>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
         </motion.div>
       </main>
     </div>
