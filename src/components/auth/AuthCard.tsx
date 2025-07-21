@@ -71,7 +71,7 @@ function SignInForm({
         const formData = new FormData(e.currentTarget);
         const email = formData.get("email") as string;
         setIsLoading(true);
-        signIn("resend-otp", { email })
+        signIn("email-otp", { email })
           .then(() => handleCodeSent(email))
           .catch((error: any) => {
             console.error("Sign in error:", error);
@@ -135,7 +135,7 @@ function CodeForm({
         const formData = new FormData(e.currentTarget);
         const code = formData.get("code") as string;
         setIsLoading(true);
-        signIn("resend-otp", { email, code })
+        signIn("email-otp", { email, code })
           .then(() => {
             toast.success("Successfully signed in!");
             onAuthSuccess?.();
@@ -192,7 +192,7 @@ function CodeForm({
           variant="ghost"
           onClick={() => {
             setIsLoading(true);
-            signIn("resend-otp", { email })
+            signIn("email-otp", { email })
               .then(() => toast.success("New code sent!"))
               .catch(() => toast.error("Failed to resend code"))
               .finally(() => setIsLoading(false));
