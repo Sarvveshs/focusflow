@@ -5,45 +5,31 @@ import { useQuery, useMutation, useAction } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import { Id } from "@/convex/_generated/dataModel";
 import { 
-  Play, 
   Plus, 
   Search, 
-  Filter, 
-  Star, 
-  CheckCircle, 
-  Edit, 
-  Trash2,
+  Filter,
+  Star,
   Clock,
-  Target,
-  Users,
-  Settings,
   Calendar,
+  Edit,
+  Trash2,
+  CheckCircle,
   Brain,
-  Loader2
+  Loader2,
+  List,
+  LayoutGrid
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { UserButton } from "@/components/auth/UserButton";
-import { useState } from "react";
-import { Link } from "react-router";
-import { 
-  Dialog, 
-  DialogContent, 
-  DialogHeader, 
-  DialogTitle, 
-  DialogTrigger 
-} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
-import { 
-  Select, 
-  SelectContent, 
-  SelectItem, 
-  SelectTrigger, 
-  SelectValue 
-} from "@/components/ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
+import { UserButton } from "@/components/auth/UserButton";
+import { useState } from "react";
+import { Link } from "react-router";
 import { toast } from "sonner";
 
 function MyListContent() {
@@ -54,6 +40,7 @@ function MyListContent() {
   const [editingTask, setEditingTask] = useState<any>(null);
   const [aiSuggestions, setAiSuggestions] = useState<Record<string, string>>({});
   const [loadingSuggestions, setLoadingSuggestions] = useState<Record<string, boolean>>({});
+  const [viewMode, setViewMode] = useState<"list" | "kanban">("list");
 
   // Form state
   const [taskForm, setTaskForm] = useState({
@@ -65,11 +52,11 @@ function MyListContent() {
     dueDate: ""
   });
 
-  const tasks = useQuery(api.tasks.getUserTasks, {
-    status: filterStatus === "all" ? undefined : filterStatus as any,
-    priority: filterPriority === "all" ? undefined : filterPriority as any
+  // Convex mutations and queries
+  const userTasks = useQuery(api.tasks.getUserTasks, { 
+    status: filterStatus as any, 
+    priority: filterPriority as any 
   });
-
   const createTask = useMutation(api.tasks.createTask);
   const updateTask = useMutation(api.tasks.updateTask);
   const deleteTask = useMutation(api.tasks.deleteTask);
@@ -88,42 +75,24 @@ function MyListContent() {
   const handleCreateTask = async (e: React.FormEvent) => {
     e.preventDefault();
     
-    // Validate due date is not in the past
-    if (taskForm.dueDate) {
-      const selectedDate = new Date(taskForm.dueDate);
-      const now = new Date();
-      if (selectedDate < now) {
-        toast.error("Due date cannot be in the past");
-        return;
-      }
+    if (!taskForm.title.trim()) {
+      toast.error("Task title is required");
+      return;
     }
-    
+
     try {
-      if (editingTask) {
-        // Update existing task
-        await updateTask({
-          taskId: editingTask._id,
-          title: taskForm.title,
-          description: taskForm.description || undefined,
-          priority: taskForm.priority,
-          estimatedTime: taskForm.estimatedTime || undefined,
-          tags: taskForm.tags ? taskForm.tags.split(",").map(t => t.trim()) : undefined,
-          dueDate: taskForm.dueDate ? new Date(taskForm.dueDate).getTime() : undefined
-        });
-        toast.success("Task updated successfully!");
-      } else {
-        // Create new task
-        await createTask({
-          title: taskForm.title,
-          description: taskForm.description || undefined,
-          priority: taskForm.priority,
-          estimatedTime: taskForm.estimatedTime || undefined,
-          tags: taskForm.tags ? taskForm.tags.split(",").map(t => t.trim()) : undefined,
-          dueDate: taskForm.dueDate ? new Date(taskForm.dueDate).getTime() : undefined
-        });
-        toast.success("Task created successfully!");
-      }
+      const taskData = {
+        title: taskForm.title.trim(),
+        description: taskForm.description.trim() || undefined,
+        priority: taskForm.priority as any,
+        estimatedTime: taskForm.estimatedTime > 0 ? taskForm.estimatedTime : undefined,
+        tags: taskForm.tags.trim() ? taskForm.tags.split(',').map(tag => tag.trim()).filter(Boolean) : undefined,
+        dueDate: taskForm.dueDate ? new Date(taskForm.dueDate).getTime() : undefined,
+      };
+
+      await createTask(taskData);
       
+      // Reset form
       setTaskForm({
         title: "",
         description: "",
@@ -132,41 +101,80 @@ function MyListContent() {
         tags: "",
         dueDate: ""
       });
+      
+      setIsCreateModalOpen(false);
+      toast.success("Task created successfully!");
+    } catch (error) {
+      console.error("Error creating task:", error);
+      toast.error("Failed to create task. Please try again.");
+    }
+  };
+
+  const handleUpdateTask = async (e: React.FormEvent) => {
+    e.preventDefault();
+    
+    if (!editingTask || !taskForm.title.trim()) {
+      toast.error("Task title is required");
+      return;
+    }
+
+    try {
+      const taskData = {
+        taskId: editingTask._id,
+        title: taskForm.title.trim(),
+        description: taskForm.description.trim() || undefined,
+        priority: taskForm.priority as any,
+        estimatedTime: taskForm.estimatedTime > 0 ? taskForm.estimatedTime : undefined,
+        tags: taskForm.tags.trim() ? taskForm.tags.split(',').map(tag => tag.trim()).filter(Boolean) : undefined,
+        dueDate: taskForm.dueDate ? new Date(taskForm.dueDate).getTime() : undefined,
+      };
+
+      await updateTask(taskData);
+      
+      // Reset form
+      setTaskForm({
+        title: "",
+        description: "",
+        priority: "medium",
+        estimatedTime: 25,
+        tags: "",
+        dueDate: ""
+      });
+      
       setEditingTask(null);
       setIsCreateModalOpen(false);
+      toast.success("Task updated successfully!");
     } catch (error) {
-      toast.error(editingTask ? "Failed to update task" : "Failed to create task");
+      console.error("Error updating task:", error);
+      toast.error("Failed to update task. Please try again.");
     }
   };
 
   const handleDeleteTask = (taskId: Id<"tasks">) => {
     deleteTask({ taskId });
-    toast.success("Task deleted successfully");
+    toast.success("Task deleted successfully!");
   };
 
   const handleToggleComplete = (taskId: Id<"tasks">, currentStatus: string) => {
     const newStatus = currentStatus === "completed" ? "todo" : "completed";
-    updateTask({ 
-      taskId, 
-      status: newStatus as any
-    });
-    toast.success(`Task marked as ${newStatus === "completed" ? "completed" : "incomplete"}`);
+    updateTask({ taskId, status: newStatus as any });
+    toast.success(`Task ${newStatus === "completed" ? "completed" : "reopened"}!`);
   };
 
   const handleTogglePin = (taskId: Id<"tasks">, isPinned: boolean) => {
     updateTask({ taskId, isPinned: !isPinned });
-    toast.success(`Task ${!isPinned ? "pinned" : "unpinned"}`);
+    toast.success(`Task ${!isPinned ? "pinned" : "unpinned"}!`);
   };
 
   const handleCompleteTask = async (taskId: Id<"tasks">) => {
     try {
       await updateTask({ 
         taskId, 
-        status: "completed" as any
+        status: "completed" as any,
       });
-      toast("Task completed! 🎉");
+      toast.success("Task completed!");
     } catch (error) {
-      toast("Failed to complete task");
+      toast.error("Failed to complete task");
     }
   };
 
@@ -259,10 +267,56 @@ function MyListContent() {
           transition={{ duration: 0.5 }}
           className="max-w-7xl mx-auto space-y-8"
         >
-          {/* Header Section - Mobile Responsive */}
-          <div className="mb-8">
-            <h1 className="text-3xl sm:text-5xl font-bold mb-3">My List</h1>
-            <p className="text-muted-foreground text-lg">Manage your tasks and boost productivity</p>
+          {/* Header Section with Create Button */}
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-8 space-y-4 sm:space-y-0">
+            <div>
+              <h1 className="text-3xl sm:text-5xl font-bold mb-3">My List</h1>
+              <p className="text-muted-foreground text-lg">Manage your tasks and boost productivity</p>
+            </div>
+            
+            {/* Create Task Button - Mobile Optimized */}
+            <Button 
+              className="bg-primary hover:bg-primary/90 text-primary-foreground w-full sm:w-auto h-12 text-base font-medium shadow-lg"
+              onClick={() => {
+                setEditingTask(null);
+                setTaskForm({
+                  title: "",
+                  description: "",
+                  priority: "medium",
+                  estimatedTime: 25,
+                  tags: "",
+                  dueDate: ""
+                });
+                setIsCreateModalOpen(true);
+              }}
+            >
+              <Plus className="w-5 h-5 mr-2" />
+              Create Task
+            </Button>
+          </div>
+
+          {/* View Mode Toggle */}
+          <div className="flex items-center justify-between mb-6">
+            <div className="flex items-center space-x-2 bg-muted rounded-lg p-1">
+              <Button
+                variant={viewMode === "list" ? "default" : "ghost"}
+                size="sm"
+                onClick={() => setViewMode("list")}
+                className="h-8 px-3 text-sm"
+              >
+                <List className="w-4 h-4 mr-1" />
+                List
+              </Button>
+              <Button
+                variant={viewMode === "kanban" ? "default" : "ghost"}
+                size="sm"
+                onClick={() => setViewMode("kanban")}
+                className="h-8 px-3 text-sm"
+              >
+                <LayoutGrid className="w-4 h-4 mr-1" />
+                Kanban
+              </Button>
+            </div>
           </div>
 
           {/* Filters - Mobile Optimized */}
@@ -300,7 +354,7 @@ function MyListContent() {
 
           {/* Tasks Grid - Mobile Responsive */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
-            {tasks?.map((task) => (
+            {userTasks?.map((task) => (
               <motion.div
                 key={task._id}
                 initial={{ opacity: 0, y: 20 }}
@@ -456,7 +510,7 @@ function MyListContent() {
           </div>
 
           {/* Empty State - Mobile Optimized */}
-          {(!tasks || tasks.length === 0) && (
+          {(!userTasks || userTasks.length === 0) && (
             <div className="text-center py-12 sm:py-20">
               <h3 className="text-xl sm:text-2xl font-semibold mb-3 text-foreground">No tasks yet</h3>
               <p className="text-muted-foreground mb-6 text-base sm:text-lg">Create your first task to get started!</p>
@@ -471,6 +525,131 @@ function MyListContent() {
           )}
         </motion.div>
       </main>
+
+      {/* Create/Edit Task Modal - Enhanced */}
+      <Dialog open={isCreateModalOpen} onOpenChange={setIsCreateModalOpen}>
+        <DialogContent className="sm:max-w-[500px] max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="text-xl font-bold">
+              {editingTask ? "Edit Task" : "Create New Task"}
+            </DialogTitle>
+            <DialogDescription>
+              {editingTask ? "Update your task details" : "Add a new task to your list"}
+            </DialogDescription>
+          </DialogHeader>
+          
+          <form onSubmit={editingTask ? handleUpdateTask : handleCreateTask} className="space-y-4">
+            <div>
+              <Label htmlFor="title" className="text-sm font-medium mb-2 block">
+                Task Title *
+              </Label>
+              <Input
+                id="title"
+                value={taskForm.title}
+                onChange={(e) => setTaskForm({...taskForm, title: e.target.value})}
+                placeholder="Enter task title"
+                required
+                className="h-12 text-base"
+              />
+            </div>
+
+            <div>
+              <Label htmlFor="description" className="text-sm font-medium mb-2 block">
+                Description
+              </Label>
+              <Textarea
+                id="description"
+                value={taskForm.description}
+                onChange={(e) => setTaskForm({...taskForm, description: e.target.value})}
+                placeholder="Describe your task (optional)"
+                rows={3}
+                className="text-base resize-none"
+              />
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <Label htmlFor="priority" className="text-sm font-medium mb-2 block">
+                  Priority
+                </Label>
+                <Select 
+                  value={taskForm.priority} 
+                  onValueChange={(value: "low" | "medium" | "high" | "urgent") => 
+                    setTaskForm({...taskForm, priority: value})
+                  }
+                >
+                  <SelectTrigger className="h-12">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="low">Low</SelectItem>
+                    <SelectItem value="medium">Medium</SelectItem>
+                    <SelectItem value="high">High</SelectItem>
+                    <SelectItem value="urgent">Urgent</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div>
+                <Label htmlFor="estimatedTime" className="text-sm font-medium mb-2 block">
+                  Estimated Time (minutes)
+                </Label>
+                <Input
+                  id="estimatedTime"
+                  type="number"
+                  value={taskForm.estimatedTime}
+                  onChange={(e) => setTaskForm({...taskForm, estimatedTime: parseInt(e.target.value) || 0})}
+                  min="1"
+                  className="h-12 text-base"
+                />
+              </div>
+            </div>
+
+            <div>
+              <Label htmlFor="tags" className="text-sm font-medium mb-2 block">
+                Tags
+              </Label>
+              <Input
+                id="tags"
+                value={taskForm.tags}
+                onChange={(e) => setTaskForm({...taskForm, tags: e.target.value})}
+                placeholder="work, personal, urgent (comma separated)"
+                className="h-12 text-base"
+              />
+            </div>
+
+            <div>
+              <Label htmlFor="dueDate" className="text-sm font-medium mb-2 block">
+                Due Date
+              </Label>
+              <Input
+                id="dueDate"
+                type="datetime-local"
+                value={taskForm.dueDate}
+                onChange={(e) => setTaskForm({...taskForm, dueDate: e.target.value})}
+                className="h-12 text-base"
+              />
+            </div>
+
+            <DialogFooter className="flex flex-col sm:flex-row gap-2 pt-4">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setIsCreateModalOpen(false)}
+                className="w-full sm:w-auto h-12"
+              >
+                Cancel
+              </Button>
+              <Button
+                type="submit"
+                className="w-full sm:w-auto h-12 bg-primary hover:bg-primary/90"
+              >
+                {editingTask ? "Update Task" : "Create Task"}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
