@@ -3,39 +3,34 @@ import { motion } from "framer-motion";
 import { useAuth } from "@/hooks/use-auth";
 import { useQuery, useMutation } from "convex/react";
 import { api } from "@/convex/_generated/api";
-import { useFocusSession } from "@/contexts/FocusSessionContext";
 import { 
   Trophy, 
   Star, 
   Target, 
-  Award, 
+  Clock, 
   TrendingUp,
-  Crown,
   Gift,
+  Crown,
   Zap,
-  Search,
-  Medal,
-  Flame,
-  Calendar
+  CheckCircle,
+  Users,
+  Settings,
+  Search
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { UserButton } from "@/components/auth/UserButton";
+import { useState } from "react";
 import { Link } from "react-router";
 import { toast } from "sonner";
 
 function GamificationContent() {
   const { user } = useAuth();
-  const { state: sessionState } = useFocusSession();
-  
-  const userStats = useQuery(api.gamification.getUserStats);
-  const leaderboard = useQuery(api.gamification.getLeaderboard);
-  const availableRewards = useQuery(api.gamification.getAvailableRewards);
-  const claimReward = useMutation(api.gamification.claimReward);
+  const [activeTab, setActiveTab] = useState<"stats" | "rewards" | "leaderboard">("stats");
 
-  // Navigation items with admin access
+  // Navigation items
   const navigationItems = [
     { label: "Home", path: "/dashboard" },
     { label: "My List", path: "/my-list" },
@@ -46,15 +41,56 @@ function GamificationContent() {
     ...(user?.role === "admin" ? [{ label: "Admin", path: "/admin" }] : []),
   ];
 
-  // Calculate level progress
-  const currentLevel = userStats?.level || 1;
-  const currentPoints = userStats?.points || 0;
-  const pointsForNextLevel = currentLevel * 1000;
-  const pointsInCurrentLevel = currentPoints % 1000;
-  const levelProgress = (pointsInCurrentLevel / pointsForNextLevel) * 100;
+  // Convex queries and mutations
+  const userStats = useQuery(api.gamification.getUserStats, {});
+  const leaderboard = useQuery(api.gamification.getLeaderboard, {});
+  const availableRewards = useQuery(api.gamification.getAvailableRewards, {});
+  const claimReward = useMutation(api.gamification.claimReward);
 
-  // Handle reward claiming
-  const handleClaimReward = async (rewardId: string) => {
+  // Mock data for demonstration
+  const mockStats = {
+    totalPoints: user?.points || 1250,
+    currentLevel: user?.level || 5,
+    streakDays: user?.currentStreak || 7,
+    totalFocusTime: user?.totalFocusTime || 1440, // in minutes
+    nextLevelPoints: 1500,
+    currentLevelPoints: 1000,
+  };
+
+  const badgeCategories = {
+    focus: { icon: <Clock className="w-5 h-5" />, color: "bg-blue-500" },
+    tasks: { icon: <CheckCircle className="w-5 h-5" />, color: "bg-green-500" },
+    collaboration: { icon: <Users className="w-5 h-5" />, color: "bg-purple-500" },
+    streak: { icon: <Zap className="w-5 h-5" />, color: "bg-yellow-500" },
+  };
+
+  const mockBadges = [
+    { id: "1", name: "Focus Master", description: "Complete 50 focus sessions", category: "focus", earned: true, earnedAt: Date.now() - 86400000 },
+    { id: "2", name: "Task Crusher", description: "Complete 100 tasks", category: "tasks", earned: true, earnedAt: Date.now() - 172800000 },
+    { id: "3", name: "Team Player", description: "Join 10 focus rooms", category: "collaboration", earned: false },
+    { id: "4", name: "Streak Legend", description: "Maintain 30-day streak", category: "streak", earned: false },
+  ];
+
+  const mockLeaderboard = [
+    { rank: 1, name: "Alex Chen", points: 2500, level: 8 },
+    { rank: 2, name: "Sarah Johnson", points: 2200, level: 7 },
+    { rank: 3, name: "Mike Wilson", points: 1800, level: 6 },
+    { rank: 4, name: user?.name || "You", points: mockStats.totalPoints, level: mockStats.currentLevel },
+    { rank: 5, name: "Emma Davis", points: 1100, level: 4 },
+  ];
+
+  const mockRewards = [
+    { id: "1", name: "Custom Theme", description: "Unlock exclusive dark theme", pointsCost: 500, available: true },
+    { id: "2", name: "Priority Support", description: "Get priority customer support", pointsCost: 1000, available: true },
+    { id: "3", name: "Advanced Analytics", description: "Unlock detailed productivity insights", pointsCost: 1500, available: false },
+  ];
+
+  const handleClaimReward = async (rewardId: string, pointsCost: number) => {
+    if (mockStats.totalPoints < pointsCost) {
+      toast.error("Not enough points to claim this reward");
+      return;
+    }
+
     try {
       await claimReward({ rewardId });
       toast.success("Reward claimed successfully!");
@@ -63,13 +99,9 @@ function GamificationContent() {
     }
   };
 
-  // Badge categories
-  const badgeCategories = {
-    focus: { icon: <Target className="w-5 h-5" />, color: "bg-blue-500" },
-    streak: { icon: <Flame className="w-5 h-5" />, color: "bg-orange-500" },
-    tasks: { icon: <CheckCircle className="w-5 h-5" />, color: "bg-green-500" },
-    collaboration: { icon: <Users className="w-5 h-5" />, color: "bg-purple-500" },
-    achievement: { icon: <Trophy className="w-5 h-5" />, color: "bg-yellow-500" },
+  const getLevelProgress = () => {
+    const progress = ((mockStats.totalPoints - mockStats.currentLevelPoints) / (mockStats.nextLevelPoints - mockStats.currentLevelPoints)) * 100;
+    return Math.min(Math.max(progress, 0), 100);
   };
 
   return (
@@ -121,217 +153,224 @@ function GamificationContent() {
         >
           {/* Header Section */}
           <div className="mb-8">
-            <h1 className="text-3xl sm:text-5xl font-bold mb-3">Gamification Hub</h1>
+            <h1 className="text-3xl sm:text-5xl font-bold mb-3">Gamification</h1>
             <p className="text-muted-foreground text-lg">Track your progress and earn rewards</p>
           </div>
 
-          {/* My Stats Section */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-            <Card className="bg-gradient-to-br from-blue-500 to-blue-600 text-white border-0">
-              <CardContent className="p-6">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-blue-100 text-sm font-medium">Total Points</p>
-                    <p className="text-3xl font-bold">{currentPoints.toLocaleString()}</p>
-                  </div>
-                  <Star className="w-8 h-8 text-blue-200" />
-                </div>
-              </CardContent>
-            </Card>
-
-            <Card className="bg-gradient-to-br from-purple-500 to-purple-600 text-white border-0">
-              <CardContent className="p-6">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-purple-100 text-sm font-medium">Current Level</p>
-                    <p className="text-3xl font-bold">{currentLevel}</p>
-                  </div>
-                  <Crown className="w-8 h-8 text-purple-200" />
-                </div>
-              </CardContent>
-            </Card>
-
-            <Card className="bg-gradient-to-br from-orange-500 to-orange-600 text-white border-0">
-              <CardContent className="p-6">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-orange-100 text-sm font-medium">Streak Days</p>
-                    <p className="text-3xl font-bold">{userStats?.currentStreak || 0}</p>
-                  </div>
-                  <Flame className="w-8 h-8 text-orange-200" />
-                </div>
-              </CardContent>
-            </Card>
-
-            <Card className="bg-gradient-to-br from-green-500 to-green-600 text-white border-0">
-              <CardContent className="p-6">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-green-100 text-sm font-medium">Focus Time</p>
-                    <p className="text-3xl font-bold">{userStats?.totalFocusTime || 0}h</p>
-                  </div>
-                  <Target className="w-8 h-8 text-green-200" />
-                </div>
-              </CardContent>
-            </Card>
+          {/* Tab Navigation */}
+          <div className="flex items-center space-x-2 bg-muted rounded-lg p-1 mb-6">
+            <Button
+              variant={activeTab === "stats" ? "default" : "ghost"}
+              size="sm"
+              onClick={() => setActiveTab("stats")}
+              className="h-10 px-4 text-sm font-medium"
+            >
+              <Trophy className="w-4 h-4 mr-2" />
+              My Stats
+            </Button>
+            <Button
+              variant={activeTab === "rewards" ? "default" : "ghost"}
+              size="sm"
+              onClick={() => setActiveTab("rewards")}
+              className="h-10 px-4 text-sm font-medium"
+            >
+              <Gift className="w-4 h-4 mr-2" />
+              My Rewards
+            </Button>
+            <Button
+              variant={activeTab === "leaderboard" ? "default" : "ghost"}
+              size="sm"
+              onClick={() => setActiveTab("leaderboard")}
+              className="h-10 px-4 text-sm font-medium"
+            >
+              <Crown className="w-4 h-4 mr-2" />
+              Leaderboard
+            </Button>
           </div>
 
-          {/* Level Progress */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center space-x-2">
-                <TrendingUp className="w-5 h-5" />
-                <span>Level Progress</span>
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-4">
-                <div className="flex items-center justify-between">
-                  <span className="text-sm font-medium">Level {currentLevel}</span>
-                  <span className="text-sm text-muted-foreground">
-                    {pointsInCurrentLevel} / {pointsForNextLevel} points
-                  </span>
-                </div>
-                <Progress value={levelProgress} className="h-3" />
-                <p className="text-sm text-muted-foreground">
-                  {pointsForNextLevel - pointsInCurrentLevel} points until next level
-                </p>
+          {/* Stats Tab */}
+          {activeTab === "stats" && (
+            <div className="space-y-6">
+              {/* Level Progress */}
+              <Card className="bg-gradient-to-r from-purple-600 to-blue-600 border-purple-500 shadow-xl">
+                <CardContent className="p-6">
+                  <div className="flex items-center justify-between mb-4">
+                    <div>
+                      <h3 className="text-2xl font-bold text-white mb-1">Level {mockStats.currentLevel}</h3>
+                      <p className="text-purple-100">
+                        {mockStats.totalPoints - mockStats.currentLevelPoints} / {mockStats.nextLevelPoints - mockStats.currentLevelPoints} XP
+                      </p>
+                    </div>
+                    <div className="text-4xl font-bold text-white">
+                      {mockStats.totalPoints}
+                    </div>
+                  </div>
+                  <Progress value={getLevelProgress()} className="h-3 mb-2" />
+                  <p className="text-purple-100 text-sm">
+                    {mockStats.nextLevelPoints - mockStats.totalPoints} XP to next level
+                  </p>
+                </CardContent>
+              </Card>
+
+              {/* Stats Grid */}
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-6">
+                <Card className="hover:shadow-md transition-all">
+                  <CardContent className="p-6">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="text-muted-foreground text-sm font-medium">Total Points</p>
+                        <p className="text-3xl font-bold">{mockStats.totalPoints}</p>
+                      </div>
+                      <Star className="w-8 h-8 text-yellow-500" />
+                    </div>
+                  </CardContent>
+                </Card>
+
+                <Card className="hover:shadow-md transition-all">
+                  <CardContent className="p-6">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="text-muted-foreground text-sm font-medium">Current Level</p>
+                        <p className="text-3xl font-bold">{mockStats.currentLevel}</p>
+                      </div>
+                      <Trophy className="w-8 h-8 text-purple-500" />
+                    </div>
+                  </CardContent>
+                </Card>
+
+                <Card className="hover:shadow-md transition-all">
+                  <CardContent className="p-6">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="text-muted-foreground text-sm font-medium">Streak Days</p>
+                        <p className="text-3xl font-bold">{mockStats.streakDays}</p>
+                      </div>
+                      <Zap className="w-8 h-8 text-orange-500" />
+                    </div>
+                  </CardContent>
+                </Card>
+
+                <Card className="hover:shadow-md transition-all">
+                  <CardContent className="p-6">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="text-muted-foreground text-sm font-medium">Focus Time</p>
+                        <p className="text-3xl font-bold">{Math.floor(mockStats.totalFocusTime / 60)}h</p>
+                      </div>
+                      <Clock className="w-8 h-8 text-blue-500" />
+                    </div>
+                  </CardContent>
+                </Card>
               </div>
-            </CardContent>
-          </Card>
 
-          {/* My Rewards Section */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-            {/* Earned Badges */}
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center space-x-2">
-                  <Award className="w-5 h-5" />
-                  <span>My Badges</span>
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                {userStats?.badges && userStats.badges.length > 0 ? (
-                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
-                    {userStats.badges.map((badge, index) => (
-                      <motion.div
-                        key={index}
-                        whileHover={{ scale: 1.05 }}
-                        className="flex flex-col items-center p-4 bg-muted rounded-lg"
-                      >
-                        <div className="w-12 h-12 bg-yellow-500 rounded-full flex items-center justify-center mb-2">
-                          <Medal className="w-6 h-6 text-white" />
-                        </div>
-                        <span className="text-sm font-medium text-center">{badge}</span>
-                      </motion.div>
-                    ))}
-                  </div>
-                ) : (
-                  <div className="text-center py-8">
-                    <Award className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
-                    <p className="text-muted-foreground">No badges earned yet</p>
-                    <p className="text-sm text-muted-foreground">Complete focus sessions to earn your first badge!</p>
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-
-            {/* Available Rewards */}
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center space-x-2">
-                  <Gift className="w-5 h-5" />
-                  <span>Available Rewards</span>
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                {availableRewards && availableRewards.length > 0 ? (
-                  <div className="space-y-4">
-                    {availableRewards.map((reward) => (
-                      <motion.div
-                        key={reward.id}
-                        whileHover={{ scale: 1.02 }}
-                        className="flex items-center justify-between p-4 bg-muted rounded-lg"
-                      >
-                        <div className="flex items-center space-x-3">
-                          <div className="w-10 h-10 bg-primary rounded-full flex items-center justify-center">
-                            <Gift className="w-5 h-5 text-primary-foreground" />
+              {/* Badges Section */}
+              <div>
+                <h2 className="text-2xl font-bold mb-6">Badges & Achievements</h2>
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                  {mockBadges.map((badge) => (
+                    <Card key={badge.id} className={`${badge.earned ? 'border-green-500 bg-green-50 dark:bg-green-950' : 'border-gray-300'} transition-all`}>
+                      <CardContent className="p-6">
+                        <div className="flex items-start justify-between mb-3">
+                          <div className={`p-3 rounded-full ${badgeCategories[badge.category as keyof typeof badgeCategories].color} text-white`}>
+                            {badgeCategories[badge.category as keyof typeof badgeCategories].icon}
                           </div>
-                          <div>
-                            <h4 className="font-medium">{reward.name}</h4>
-                            <p className="text-sm text-muted-foreground">{reward.description}</p>
-                          </div>
+                          {badge.earned && (
+                            <Badge variant="default" className="bg-green-600 text-white">
+                              Earned
+                            </Badge>
+                          )}
                         </div>
-                        <Button
-                          onClick={() => handleClaimReward(reward.id)}
-                          className="bg-primary hover:bg-primary/90"
-                        >
-                          Claim
-                        </Button>
-                      </motion.div>
-                    ))}
-                  </div>
-                ) : (
-                  <div className="text-center py-8">
-                    <Gift className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
-                    <p className="text-muted-foreground">No rewards available</p>
-                    <p className="text-sm text-muted-foreground">Keep focusing to unlock rewards!</p>
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-          </div>
-
-          {/* Leaderboard */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center space-x-2">
-                <Trophy className="w-5 h-5" />
-                <span>Leaderboard</span>
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              {leaderboard && leaderboard.length > 0 ? (
-                <div className="space-y-4">
-                  {leaderboard.map((entry, index) => (
-                    <motion.div
-                      key={entry.userId}
-                      initial={{ opacity: 0, x: -20 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      transition={{ delay: index * 0.1 }}
-                      className={`flex items-center justify-between p-4 rounded-lg ${
-                        entry.userId === user?._id ? 'bg-primary/10 border border-primary/20' : 'bg-muted'
-                      }`}
-                    >
-                      <div className="flex items-center space-x-4">
-                        <div className={`w-8 h-8 rounded-full flex items-center justify-center font-bold ${
-                          index === 0 ? 'bg-yellow-500 text-white' :
-                          index === 1 ? 'bg-gray-400 text-white' :
-                          index === 2 ? 'bg-orange-600 text-white' :
-                          'bg-muted-foreground text-white'
-                        }`}>
-                          {index + 1}
-                        </div>
-                        <div>
-                          <p className="font-medium">{entry.name || 'Anonymous'}</p>
-                          <p className="text-sm text-muted-foreground">Level {entry.level}</p>
-                        </div>
-                      </div>
-                      <div className="text-right">
-                        <p className="font-bold">{entry.points.toLocaleString()} pts</p>
-                        <p className="text-sm text-muted-foreground">{entry.totalFocusTime}h focus</p>
-                      </div>
-                    </motion.div>
+                        <h3 className="font-semibold text-lg mb-2">{badge.name}</h3>
+                        <p className="text-muted-foreground text-sm mb-4">{badge.description}</p>
+                        {badge.earned && badge.earnedAt && (
+                          <p className="text-xs text-muted-foreground">
+                            Earned {new Date(badge.earnedAt).toLocaleDateString()}
+                          </p>
+                        )}
+                      </CardContent>
+                    </Card>
                   ))}
                 </div>
-              ) : (
-                <div className="text-center py-8">
-                  <Trophy className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
-                  <p className="text-muted-foreground">No leaderboard data available</p>
+              </div>
+            </div>
+          )}
+
+          {/* Rewards Tab */}
+          {activeTab === "rewards" && (
+            <div className="space-y-6">
+              <div className="flex items-center justify-between">
+                <h2 className="text-2xl font-bold">Available Rewards</h2>
+                <div className="flex items-center space-x-2">
+                  <Star className="w-5 h-5 text-yellow-500" />
+                  <span className="font-semibold">{mockStats.totalPoints} Points</span>
                 </div>
-              )}
-            </CardContent>
-          </Card>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {mockRewards.map((reward) => (
+                  <Card key={reward.id} className="hover:shadow-md transition-all">
+                    <CardContent className="p-6">
+                      <div className="flex items-start justify-between mb-3">
+                        <h3 className="font-semibold text-lg">{reward.name}</h3>
+                        <Badge variant={reward.available ? "default" : "secondary"}>
+                          {reward.pointsCost} pts
+                        </Badge>
+                      </div>
+                      <p className="text-muted-foreground text-sm mb-4">{reward.description}</p>
+                      <Button 
+                        className="w-full"
+                        disabled={!reward.available || mockStats.totalPoints < reward.pointsCost}
+                        onClick={() => handleClaimReward(reward.id, reward.pointsCost)}
+                      >
+                        {mockStats.totalPoints < reward.pointsCost ? "Not Enough Points" : "Claim Reward"}
+                      </Button>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Leaderboard Tab */}
+          {activeTab === "leaderboard" && (
+            <div className="space-y-6">
+              <h2 className="text-2xl font-bold">Global Leaderboard</h2>
+              
+              <Card>
+                <CardContent className="p-0">
+                  <div className="space-y-0">
+                    {mockLeaderboard.map((entry, index) => (
+                      <div 
+                        key={entry.rank}
+                        className={`flex items-center justify-between p-6 border-b last:border-b-0 ${
+                          entry.name === user?.name ? 'bg-primary/10 border-primary/20' : ''
+                        }`}
+                      >
+                        <div className="flex items-center space-x-4">
+                          <div className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-sm ${
+                            entry.rank === 1 ? 'bg-yellow-500 text-white' :
+                            entry.rank === 2 ? 'bg-gray-400 text-white' :
+                            entry.rank === 3 ? 'bg-orange-500 text-white' :
+                            'bg-muted text-muted-foreground'
+                          }`}>
+                            {entry.rank}
+                          </div>
+                          <div>
+                            <p className="font-semibold">{entry.name}</p>
+                            <p className="text-sm text-muted-foreground">Level {entry.level}</p>
+                          </div>
+                        </div>
+                        <div className="flex items-center space-x-2">
+                          <Star className="w-4 h-4 text-yellow-500" />
+                          <span className="font-semibold">{entry.points}</span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+          )}
         </motion.div>
       </main>
     </div>
