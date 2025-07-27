@@ -54,10 +54,14 @@ import { Switch } from "@/components/ui/switch";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { toast } from "sonner";
 import { useNavigate } from "react-router";
+import { useFocusSession } from "@/contexts/FocusSessionContext";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 
 function FocusRoomsContent() {
   const { user } = useAuth();
-  const navigate = useNavigate();
+  const { state: sessionState, dispatch: sessionDispatch } = useFocusSession();
   
   const [selectedTask, setSelectedTask] = useState<any>(null);
   const [timeInvested, setTimeInvested] = useState<number>(0);
@@ -72,6 +76,10 @@ function FocusRoomsContent() {
     sessionDuration: 25,
     tags: ""
   });
+  const [timerDuration, setTimerDuration] = useState(25);
+  const [showTimerModal, setShowTimerModal] = useState(false);
+  const [selectedRoomForTimer, setSelectedRoomForTimer] = useState<any>(null);
+  const [showExitConfirm, setShowExitConfirm] = useState(false);
 
   const publicRooms = useQuery(api.focusRooms.getPublicRooms);
   const userRooms = useQuery(api.focusRooms.getUserRooms);
@@ -85,6 +93,107 @@ function FocusRoomsContent() {
   const leaveRoom = useMutation(api.focusRooms.leaveRoom);
   const donateTask = useMutation(api.taskHandoff.donateTask);
   const claimTask = useMutation(api.focusRooms.claimTask);
+
+  const formatTime = (seconds: number) => {
+    const mins = Math.floor(seconds / 60);
+    const secs = seconds % 60;
+    return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+  };
+
+  const getRemainingTime = () => {
+    if (!sessionState.currentSession) return 0;
+    const totalSeconds = sessionState.currentSession.duration * 60;
+    return Math.max(0, totalSeconds - sessionState.currentSession.elapsed);
+  };
+
+  const isTimerComplete = () => {
+    return getRemainingTime() === 0;
+  };
+
+  const handleStartFocusWithTimer = (room: any) => {
+    setSelectedRoomForTimer(room);
+    setShowTimerModal(true);
+  };
+
+  const handleConfirmTimer = async () => {
+    if (!selectedRoomForTimer || timerDuration < 1) {
+      toast.error("Please set a valid timer duration");
+      return;
+    }
+
+    try {
+      // Join the room first
+      await joinRoom({ roomId: selectedRoomForTimer._id });
+      
+      // Start the session in context
+      sessionDispatch({
+        type: 'START_SESSION',
+        payload: {
+          roomId: selectedRoomForTimer._id,
+          startTime: Date.now(),
+          duration: timerDuration,
+          isPaused: false,
+          type: 'custom',
+        },
+      });
+
+      setShowTimerModal(false);
+      setSelectedRoomForTimer(null);
+      toast.success(`Focus session started for ${timerDuration} minutes!`);
+    } catch (error) {
+      toast.error("Failed to start focus session");
+    }
+  };
+
+  const handleCompleteSession = async () => {
+    if (!sessionState.currentSession || !isTimerComplete()) {
+      const remaining = getRemainingTime();
+      const mins = Math.floor(remaining / 60);
+      const secs = remaining % 60;
+      toast.error(`Focus session in progress. Completion available in ${mins}m ${secs}s`);
+      return;
+    }
+
+    try {
+      // Complete the session in backend
+      await completeFocusSession({
+        sessionId: sessionState.currentSession.id as any,
+        actualDuration: sessionState.currentSession.duration,
+      });
+
+      // Update context
+      sessionDispatch({ type: 'COMPLETE_SESSION' });
+      
+      // Update user stats
+      await updateUserStats({
+        pointsEarned: sessionState.currentSession.duration * 10,
+        focusTimeAdded: sessionState.currentSession.duration,
+        streakUpdate: true,
+      });
+
+      toast.success("Focus session completed! Points earned!");
+    } catch (error) {
+      toast.error("Failed to complete session");
+    }
+  };
+
+  const handleExitSession = () => {
+    setShowExitConfirm(true);
+  };
+
+  const confirmExitSession = async () => {
+    if (sessionState.currentSession?.roomId) {
+      try {
+        await leaveRoom({ roomId: sessionState.currentSession.roomId });
+      } catch (error) {
+        console.error("Error leaving room:", error);
+      }
+    }
+    
+    sessionDispatch({ type: 'EXIT_SESSION' });
+    setShowExitConfirm(false);
+    toast.info("Focus session exited");
+  };
 
   const handleCreateRoom = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -201,8 +310,92 @@ function FocusRoomsContent() {
         </div>
       </motion.header>
 
+      {/* Active Session Display */}
+      {sessionState.currentSession && (
+        <motion.div
+          initial={{ opacity: 0, y: -20 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="fixed top-20 left-4 right-4 z-40"
+        >
+          <Card className="bg-gradient-to-r from-red-600 to-red-700 border-red-500 shadow-xl">
+            <CardContent className="p-4">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center space-x-4">
+                  <div className="text-white">
+                    <h3 className="font-semibold">Focus Session Active</h3>
+                    <p className="text-red-100 text-sm">
+                      {sessionState.currentSession.duration} minute session
+                    </p>
+                  </div>
+                  <div className="text-2xl font-mono text-white">
+                    {formatTime(getRemainingTime())}
+                  </div>
+                </div>
+                <div className="flex space-x-2">
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => sessionDispatch({ 
+                      type: sessionState.currentSession?.isPaused ? 'RESUME_SESSION' : 'PAUSE_SESSION' 
+                    })}
+                    className="bg-white text-red-600 hover:bg-gray-100"
+                  >
+                    {sessionState.currentSession.isPaused ? (
+                      <>
+                        <Play className="w-4 h-4 mr-1" />
+                        Resume
+                      </>
+                    ) : (
+                      <>
+                        <Pause className="w-4 h-4 mr-1" />
+                        Pause
+                      </>
+                    )}
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={handleCompleteSession}
+                    disabled={!isTimerComplete()}
+                    className={`${
+                      isTimerComplete() 
+                        ? "bg-green-600 text-white hover:bg-green-700" 
+                        : "bg-gray-400 text-gray-600 cursor-not-allowed"
+                    }`}
+                    title={!isTimerComplete() ? `Complete available in ${formatTime(getRemainingTime())}` : "Complete session"}
+                  >
+                    <CheckCircle className="w-4 h-4 mr-1" />
+                    Complete
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={handleExitSession}
+                    className="bg-gray-600 text-white hover:bg-gray-700"
+                  >
+                    Exit
+                  </Button>
+                </div>
+              </div>
+              {!isTimerComplete() && (
+                <div className="mt-2">
+                  <div className="w-full bg-red-800 rounded-full h-2">
+                    <div 
+                      className="bg-white h-2 rounded-full transition-all duration-1000"
+                      style={{ 
+                        width: `${((sessionState.currentSession.duration * 60 - getRemainingTime()) / (sessionState.currentSession.duration * 60)) * 100}%` 
+                      }}
+                    />
+                  </div>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </motion.div>
+      )}
+
       {/* Main Content */}
-      <main className="pt-24 px-4 sm:px-6 pb-6">
+      <main className={`px-4 sm:px-6 pb-6 ${sessionState.currentSession ? 'pt-44' : 'pt-24'}`}>
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
@@ -300,6 +493,22 @@ function FocusRoomsContent() {
                       <Users className="w-4 h-4" />
                       <span>{room.currentParticipants}/{room.maxParticipants || "∞"}</span>
                     </div>
+                  </div>
+
+                  <div className="flex items-center justify-between mt-4">
+                    <div className="flex items-center space-x-2 text-sm text-muted-foreground">
+                      <Users className="w-4 h-4" />
+                      <span>{room.currentParticipants}/{room.maxParticipants || '∞'}</span>
+                    </div>
+                    <Button 
+                      size="sm" 
+                      className="bg-red-600 hover:bg-red-700 text-white"
+                      onClick={() => handleStartFocusWithTimer(room)}
+                      disabled={!!sessionState.currentSession}
+                    >
+                      <Play className="w-3 h-3 mr-1" />
+                      Start Focus
+                    </Button>
                   </div>
 
                   <Button 
@@ -473,6 +682,101 @@ function FocusRoomsContent() {
           )}
         </motion.div>
       </main>
+
+      {/* Timer Duration Modal */}
+      <Dialog open={showTimerModal} onOpenChange={setShowTimerModal}>
+        <DialogContent className="sm:max-w-[400px]">
+          <DialogHeader>
+            <DialogTitle>Set Focus Timer</DialogTitle>
+            <DialogDescription>
+              Choose how long you want to focus. The Complete button will be locked until the timer finishes.
+            </DialogDescription>
+          </DialogHeader>
+          
+          <div className="space-y-4">
+            <div>
+              <Label htmlFor="duration" className="text-sm font-medium mb-2 block">
+                Duration (minutes)
+              </Label>
+              <Input
+                id="duration"
+                type="number"
+                value={timerDuration}
+                onChange={(e) => setTimerDuration(parseInt(e.target.value) || 1)}
+                min="1"
+                max="180"
+                className="h-12 text-base"
+              />
+            </div>
+            
+            <div className="flex space-x-2">
+              <Button
+                variant="outline"
+                onClick={() => setTimerDuration(25)}
+                className="flex-1"
+              >
+                25 min
+              </Button>
+              <Button
+                variant="outline"
+                onClick={() => setTimerDuration(50)}
+                className="flex-1"
+              >
+                50 min
+              </Button>
+              <Button
+                variant="outline"
+                onClick={() => setTimerDuration(90)}
+                className="flex-1"
+              >
+                90 min
+              </Button>
+            </div>
+          </div>
+
+          <DialogFooter className="flex gap-2">
+            <Button
+              variant="outline"
+              onClick={() => setShowTimerModal(false)}
+            >
+              Cancel
+            </Button>
+            <Button
+              onClick={handleConfirmTimer}
+              className="bg-primary hover:bg-primary/90"
+            >
+              Start Focus Session
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Exit Confirmation Modal */}
+      <Dialog open={showExitConfirm} onOpenChange={setShowExitConfirm}>
+        <DialogContent className="sm:max-w-[400px]">
+          <DialogHeader>
+            <DialogTitle>Exit Focus Session?</DialogTitle>
+            <DialogDescription>
+              Are you sure you want to exit? Your progress will be saved but the session won't be completed.
+            </DialogDescription>
+          </DialogHeader>
+          
+          <DialogFooter className="flex gap-2">
+            <Button
+              variant="outline"
+              onClick={() => setShowExitConfirm(false)}
+            >
+              Cancel
+            </Button>
+            <Button
+              onClick={confirmExitSession}
+              variant="destructive"
+            >
+              Exit Session
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
