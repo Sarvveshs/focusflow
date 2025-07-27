@@ -62,7 +62,7 @@ function MyListContent() {
     ...(user?.role === "admin" ? [{ label: "Admin", path: "/admin" }] : []),
   ];
 
-  // Convex mutations and queries - Fixed query parameters
+  // Convex mutations and queries
   const userTasks = useQuery(api.tasks.getUserTasks, { 
     status: filterStatus === "all" ? undefined : filterStatus as any, 
     priority: filterPriority === "all" ? undefined : filterPriority as any 
@@ -187,6 +187,20 @@ function MyListContent() {
       </div>
     );
   }
+
+  // Filter tasks based on current filters
+  const filteredTasks = userTasks?.filter(task => {
+    const statusMatch = filterStatus === "all" || task.status === filterStatus;
+    const priorityMatch = filterPriority === "all" || task.priority === filterPriority;
+    return statusMatch && priorityMatch;
+  }) || [];
+
+  // Group tasks by status for Kanban view
+  const tasksByStatus = {
+    todo: filteredTasks.filter(task => task.status === "todo"),
+    in_progress: filteredTasks.filter(task => task.status === "in_progress"),
+    completed: filteredTasks.filter(task => task.status === "completed")
+  };
 
   return (
     <div className="min-h-screen bg-background text-foreground">
@@ -320,121 +334,237 @@ function MyListContent() {
             </Select>
           </div>
 
-          {/* Tasks Display */}
-          {!userTasks || userTasks.length === 0 ? (
-            <div className="text-center py-12">
-              <h3 className="text-xl font-semibold mb-2">No tasks yet</h3>
-              <p className="text-muted-foreground mb-6">Create your first task to get started!</p>
-              <Button 
-                className="bg-red-600 hover:bg-red-700 text-white"
-                onClick={() => setIsCreateModalOpen(true)}
-              >
-                <Plus className="w-4 h-4 mr-2" />
-                Create Task
-              </Button>
-            </div>
-          ) : (
+          {/* Tasks Grid/Kanban */}
+          {viewMode === "list" ? (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {userTasks.map((task) => (
-                <motion.div
-                  key={task._id}
-                  whileHover={{ scale: 1.02 }}
-                  className="bg-card border-border hover:border-muted-foreground transition-all duration-200 rounded-lg p-6 border"
-                >
-                  <div className="flex items-start justify-between mb-3">
-                    <h3 className="font-semibold text-lg text-foreground truncate flex-1">
-                      {task.title}
-                    </h3>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => handleTogglePin(task._id, task.isPinned || false)}
-                      className="ml-2 p-1 h-8 w-8"
-                    >
-                      <Star 
-                        className={`w-4 h-4 ${
-                          task.isPinned 
-                            ? "text-yellow-500 fill-current" 
-                            : "text-muted-foreground"
-                        }`} 
-                      />
-                    </Button>
-                  </div>
-
-                  {task.description && (
-                    <p className="text-muted-foreground text-sm mb-4 line-clamp-2">
-                      {task.description}
-                    </p>
-                  )}
-
-                  <div className="flex items-center justify-between mb-4">
-                    <Badge variant="outline" className="bg-muted">
-                      {task.priority}
-                    </Badge>
-                    {task.estimatedTime && (
-                      <div className="flex items-center text-sm text-muted-foreground">
-                        <Clock className="w-4 h-4 mr-1" />
-                        {task.estimatedTime}m
-                      </div>
-                    )}
-                  </div>
-
-                  {task.dueDate && (
-                    <div className="flex items-center text-sm text-muted-foreground mb-4">
-                      <Calendar className="w-4 h-4 mr-1" />
-                      {new Date(task.dueDate).toLocaleDateString()}
-                    </div>
-                  )}
-
-                  <div className="flex items-center justify-between">
-                    <div className="flex space-x-2">
+              {filteredTasks.length === 0 ? (
+                <div className="col-span-full text-center py-12">
+                  <h3 className="text-xl font-semibold mb-2">No tasks yet</h3>
+                  <p className="text-muted-foreground mb-6">Create your first task to get started!</p>
+                  <Button 
+                    onClick={() => setIsCreateModalOpen(true)}
+                    className="bg-red-600 hover:bg-red-700 text-white font-medium"
+                  >
+                    <Plus className="w-4 h-4 mr-2" />
+                    Create Task
+                  </Button>
+                </div>
+              ) : (
+                filteredTasks.map((task) => (
+                  <motion.div
+                    key={task._id}
+                    whileHover={{ scale: 1.02 }}
+                    className="bg-card rounded-xl p-6 border hover:border-muted-foreground transition-all cursor-pointer mobile-card"
+                  >
+                    <div className="flex items-start justify-between mb-3">
+                      <h3 className="font-semibold text-lg text-foreground truncate flex-1">
+                        {task.title}
+                      </h3>
                       <Button
                         variant="ghost"
                         size="sm"
-                        onClick={() => handleToggleComplete(task._id, task.status)}
-                        className="p-2 h-8 w-8"
+                        onClick={() => handleTogglePin(task._id, task.isPinned || false)}
+                        className="ml-2 p-1 h-8 w-8"
                       >
-                        <CheckCircle 
+                        <Star 
                           className={`w-4 h-4 ${
-                            task.status === "completed" 
-                              ? "text-green-500" 
+                            task.isPinned 
+                              ? "text-yellow-500 fill-current" 
                               : "text-muted-foreground"
                           }`} 
                         />
                       </Button>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => {
-                          setEditingTask(task);
-                          setTaskForm({
-                            title: task.title,
-                            description: task.description || "",
-                            priority: task.priority,
-                            estimatedTime: task.estimatedTime || 25,
-                            tags: task.tags?.join(", ") || "",
-                            dueDate: task.dueDate ? new Date(task.dueDate).toISOString().slice(0, 16) : ""
-                          });
-                          setIsCreateModalOpen(true);
-                        }}
-                        className="p-2 h-8 w-8"
-                      >
-                        <Edit className="w-4 h-4 text-blue-500" />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => handleDeleteTask(task._id)}
-                        className="p-2 h-8 w-8 hover:bg-destructive/10"
-                      >
-                        <Trash2 className="w-4 h-4 text-destructive" />
-                      </Button>
                     </div>
+
+                    {task.description && (
+                      <p className="text-muted-foreground text-sm mb-4 line-clamp-2">
+                        {task.description}
+                      </p>
+                    )}
+
+                    <div className="flex items-center justify-between mb-4">
+                      <Badge variant="outline" className="bg-muted">
+                        {task.priority}
+                      </Badge>
+                      {task.estimatedTime && (
+                        <div className="flex items-center text-sm text-muted-foreground">
+                          <Clock className="w-4 h-4 mr-1" />
+                          {task.estimatedTime}m
+                        </div>
+                      )}
+                    </div>
+
+                    {task.dueDate && (
+                      <div className="flex items-center text-sm text-muted-foreground mb-4">
+                        <Calendar className="w-4 h-4 mr-1" />
+                        {new Date(task.dueDate).toLocaleDateString()}
+                      </div>
+                    )}
+
+                    <div className="flex items-center justify-between">
+                      <div className="flex space-x-2">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => handleToggleComplete(task._id, task.status)}
+                          className="p-2 h-8 w-8"
+                        >
+                          <CheckCircle 
+                            className={`w-4 h-4 ${
+                              task.status === "completed" 
+                                ? "text-green-500" 
+                                : "text-muted-foreground"
+                            }`} 
+                          />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => {
+                            setEditingTask(task);
+                            setTaskForm({
+                              title: task.title,
+                              description: task.description || "",
+                              priority: task.priority,
+                              estimatedTime: task.estimatedTime || 25,
+                              tags: task.tags?.join(", ") || "",
+                              dueDate: task.dueDate ? new Date(task.dueDate).toISOString().slice(0, 16) : ""
+                            });
+                            setIsCreateModalOpen(true);
+                          }}
+                          className="p-2 h-8 w-8"
+                        >
+                          <Edit className="w-4 h-4 text-blue-500" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => handleDeleteTask(task._id)}
+                          className="p-2 h-8 w-8 hover:bg-destructive/10"
+                        >
+                          <Trash2 className="w-4 h-4 text-destructive" />
+                        </Button>
+                      </div>
+                    </div>
+                  </motion.div>
+                ))
+              )}
+            </div>
+          ) : (
+            // Kanban Board View
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              {Object.entries(tasksByStatus).map(([status, tasks]) => (
+                <div key={status} className="space-y-4">
+                  <div className="flex items-center justify-between">
+                    <h3 className="font-semibold text-lg capitalize">
+                      {status.replace('_', ' ')} ({tasks.length})
+                    </h3>
                   </div>
-                </motion.div>
+                  <div className="space-y-3">
+                    {tasks.map((task) => (
+                      <motion.div
+                        key={task._id}
+                        whileHover={{ scale: 1.02 }}
+                        className="bg-card rounded-lg p-4 border hover:border-muted-foreground transition-all cursor-pointer"
+                      >
+                        <div className="flex items-start justify-between mb-3">
+                          <h3 className="font-semibold text-lg text-foreground truncate flex-1">
+                            {task.title}
+                          </h3>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => handleTogglePin(task._id, task.isPinned || false)}
+                            className="ml-2 p-1 h-8 w-8"
+                          >
+                            <Star 
+                              className={`w-4 h-4 ${
+                                task.isPinned 
+                                  ? "text-yellow-500 fill-current" 
+                                  : "text-muted-foreground"
+                              }`} 
+                            />
+                          </Button>
+                        </div>
+
+                        {task.description && (
+                          <p className="text-muted-foreground text-sm mb-4 line-clamp-2">
+                            {task.description}
+                          </p>
+                        )}
+
+                        <div className="flex items-center justify-between mb-4">
+                          <Badge variant="outline" className="bg-muted">
+                            {task.priority}
+                          </Badge>
+                          {task.estimatedTime && (
+                            <div className="flex items-center text-sm text-muted-foreground">
+                              <Clock className="w-4 h-4 mr-1" />
+                              {task.estimatedTime}m
+                            </div>
+                          )}
+                        </div>
+
+                        {task.dueDate && (
+                          <div className="flex items-center text-sm text-muted-foreground mb-4">
+                            <Calendar className="w-4 h-4 mr-1" />
+                            {new Date(task.dueDate).toLocaleDateString()}
+                          </div>
+                        )}
+
+                        <div className="flex items-center justify-between">
+                          <div className="flex space-x-2">
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => handleToggleComplete(task._id, task.status)}
+                              className="p-2 h-8 w-8"
+                            >
+                              <CheckCircle 
+                                className={`w-4 h-4 ${
+                                  task.status === "completed" 
+                                    ? "text-green-500" 
+                                    : "text-muted-foreground"
+                                }`} 
+                              />
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => {
+                                setEditingTask(task);
+                                setTaskForm({
+                                  title: task.title,
+                                  description: task.description || "",
+                                  priority: task.priority,
+                                  estimatedTime: task.estimatedTime || 25,
+                                  tags: task.tags?.join(", ") || "",
+                                  dueDate: task.dueDate ? new Date(task.dueDate).toISOString().slice(0, 16) : ""
+                                });
+                                setIsCreateModalOpen(true);
+                              }}
+                              className="p-2 h-8 w-8"
+                            >
+                              <Edit className="w-4 h-4 text-blue-500" />
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => handleDeleteTask(task._id)}
+                              className="p-2 h-8 w-8 hover:bg-destructive/10"
+                            >
+                              <Trash2 className="w-4 h-4 text-destructive" />
+                            </Button>
+                          </div>
+                        </div>
+                      </motion.div>
+                    ))}
+                  </div>
+                </div>
               ))}
             </div>
           )}
+
         </motion.div>
       </main>
 
