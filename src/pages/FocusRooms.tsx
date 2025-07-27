@@ -20,7 +20,8 @@ import {
   LogOut,
   Trash2,
   CheckCircle,
-  AlertCircle
+  AlertCircle,
+  UserX
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -117,7 +118,7 @@ function FocusRoomsContent() {
     if (!selectedRoom) return;
     try {
       await leaveRoom({ roomId: selectedRoom._id });
-      toast.success("Left room successfully!");
+      toast.success("Left room successfully! Room remains active for other users.");
       setSelectedRoom(null);
       setShowExitModal(false);
     } catch (error) {
@@ -473,9 +474,9 @@ function FocusRoomsContent() {
       <Dialog open={showExitModal} onOpenChange={setShowExitModal}>
         <DialogContent className="sm:max-w-[400px]">
           <DialogHeader>
-            <DialogTitle>Exit Focus Room</DialogTitle>
+            <DialogTitle>Leave Focus Room</DialogTitle>
             <DialogDescription>
-              Are you sure you want to leave this room? Your progress will be saved.
+              Are you sure you want to leave this room? The room will remain active for other participants, and your progress will be saved.
             </DialogDescription>
           </DialogHeader>
           
@@ -483,8 +484,9 @@ function FocusRoomsContent() {
             <Button variant="outline" onClick={() => setShowExitModal(false)}>
               Stay in Room
             </Button>
-            <Button variant="destructive" onClick={handleLeaveRoom}>
-              Exit Room
+            <Button variant="secondary" onClick={handleLeaveRoom}>
+              <UserX className="w-4 h-4 mr-2" />
+              Leave Room
             </Button>
           </DialogFooter>
         </DialogContent>
