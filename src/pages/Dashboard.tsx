@@ -26,6 +26,7 @@ import { UserButton } from "@/components/auth/UserButton";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { toast } from "sonner";
+import { ThemeToggle } from "@/components/ThemeToggle";
 
 function DashboardContent() {
   const { user } = useAuth();
@@ -155,6 +156,7 @@ function DashboardContent() {
             <Button variant="ghost" size="icon" className="hover:bg-muted">
               <Search className="w-5 h-5" />
             </Button>
+            <ThemeToggle />
             <UserButton size={10} />
           </div>
         </div>

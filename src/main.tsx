@@ -5,6 +5,7 @@ import { ConvexAuthProvider } from "@convex-dev/auth/react";
 import { createBrowserRouter, RouterProvider } from "react-router";
 import { Toaster } from "@/components/ui/sonner";
 import { InstrumentationProvider } from "./instrumentation";
+import { ThemeProvider } from "next-themes";
 
 import "./index.css";
 
@@ -69,10 +70,16 @@ createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <ConvexProvider client={convex}>
       <ConvexAuthProvider client={convex}>
-        <InstrumentationProvider>
-          <RouterProvider router={router} />
-          <Toaster />
-        </InstrumentationProvider>
+        <ThemeProvider
+          attribute="class"
+          defaultTheme="system"
+          enableSystem
+          disableTransitionOnChange
+        >
+          <InstrumentationProvider>
+            <RouterProvider router={router} />
+          </InstrumentationProvider>
+        </ThemeProvider>
       </ConvexAuthProvider>
     </ConvexProvider>
   </StrictMode>,
