@@ -4,7 +4,15 @@
 #    - Make it Public ✓
 
 # 2. Push your code:
-git remote add origin https://github.com/Sarvveshs/prodflix-saas.git
-git push -u origin main
+git clone https://github.com/Sarvveshs/prodflix-saas.git
+cd prodflix-saas
 
 # Done! Your complete project will be on GitHub
+
+gh auth login
+
+git pull origin main
+
+git push --set-upstream origin main
+
+git remote set-url origin git@github.com:Sarvveshs/prodflix-saas.git
