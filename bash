@@ -16,3 +16,19 @@ git pull origin main
 git push --set-upstream origin main
 
 git remote set-url origin git@github.com:Sarvveshs/prodflix-saas.git
+
+# Install dependencies
+pnpm install
+
+# Start development servers
+pnpm dev          # Frontend (Vite)
+npx convex dev    # Backend (Convex)
+
+# Type checking
+npx tsc --noEmit
+
+# Build for production
+pnpm build
+
+# Deploy backend
+npx convex deploy
